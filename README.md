@@ -1,20 +1,19 @@
 # mdview
 
-> A lightweight, modern markdown renderer for your terminal, your desktop, and your Neovim buffer.
+> A lightweight, modern markdown renderer for your terminal and desktop.
 
 ![mdview screenshot](docs/screenshots/hero.png)
 
-`mdview` renders GitHub-flavored markdown with built-in support for syntax
-highlighting, math, mermaid, draw.io, and plotly — all bundled into a single
-Rust binary. Three surfaces share the same core:
+`mdview` renders Markdown with built-in syntax highlighting, math, Mermaid,
+Draw.io, and Plotly integration. See the [syntax reference](docs/markdown_syntax.md)
+for supported forms, output differences, and runtime requirements.
 
-- **Desktop** (default): a Tauri window with a curvy, modern look and WS
+- **Desktop** (default): a native webview window with a curvy, modern look and WS
   live-reload.
 - **Terminal**: a `ratatui` + `crossterm` pager with rounded box-drawing,
-  truecolor ANSI, and sixel-rendered diagrams.
-- **Neovim**: a Lua plugin streams your buffer over a pipe, debounced on
-  `TextChanged` / `TextChangedI`, with theme sync from your current
-  colorscheme.
+  truecolor ANSI, and surface-specific extension fallbacks.
+- **Neovim bridge**: transport and theme sync exist, but incoming documents
+  are not connected to a renderer.
 
 ## Install
 
@@ -52,11 +51,13 @@ The resulting binary is `target/release/mdview` (`.exe` on Windows).
 
 ## Quick start
 
+See [Markdown syntax](docs/markdown_syntax.md) for runnable examples and surface limitations.
+
 ```sh
-# Desktop (default): opens a Tauri window and detaches
+# Desktop (default): opens a native window and detaches
 mdview README.md
 
-# Terminal pager with sixel diagrams
+# Terminal pager
 mdview --terminal README.md
 
 # Pipe-friendly (no pager)
@@ -131,25 +132,26 @@ Options:
 All of the following are rendered from a single file —
 [`fixtures/showcase.md`](./fixtures/showcase.md) — which you can open with
 `mdview fixtures/showcase.md` to see them live.
+The [syntax reference](docs/markdown_syntax.md) defines authoring forms and rendering requirements.
 
 ### GFM core
 
 | | |
 |---|---|
-| **Inline styles** — bold, italic, strikethrough, inline code, links, autolinks, `<sub>` / `<sup>` | ![inline styles](docs/screenshots/inline-styles.png) |
-| **Lists** — bullet, ordered, deeply nested, task-list checkboxes | ![lists](docs/screenshots/lists.png) |
-| **Tables** — GFM with left / center / right alignment and rounded corners | ![tables](docs/screenshots/tables.png) |
-| **Blockquote** — accent bar + rounded container | ![blockquote](docs/screenshots/blockquote.png) |
+| **Inline styles** | ![inline styles](docs/screenshots/inline-styles.png) |
+| **Lists** | ![lists](docs/screenshots/lists.png) |
+| **Tables** | ![tables](docs/screenshots/tables.png) |
+| **Blockquote** | ![blockquote](docs/screenshots/blockquote.png) |
 
 ### Extensions
 
 | | |
 |---|---|
-| **Syntax highlight** — via `syntect`, server-rendered into inline-styled spans | ![code highlight](docs/screenshots/code-highlight.png) |
-| **Math** — `$…$` inline, `$$…$$` display, ` ```math ` fenced blocks — rendered by KaTeX | ![math](docs/screenshots/math.png) |
-| **Mermaid** — flowcharts, sequence, class, state diagrams | ![mermaid](docs/screenshots/mermaid.png) |
-| **Draw.io** — embedded `<mxfile>` XML in a fenced block | ![drawio](docs/screenshots/drawio.png) |
-| **Plotly** — JSON chart specs in a fenced block, interactive | ![plotly](docs/screenshots/plotly.png) |
+| **Syntax highlight** | ![code highlight](docs/screenshots/code-highlight.png) |
+| **Math** | ![math](docs/screenshots/math.png) |
+| **Mermaid** | ![mermaid](docs/screenshots/mermaid.png) |
+| **Draw.io** | ![drawio](docs/screenshots/drawio.png) |
+| **Plotly** | ![plotly](docs/screenshots/plotly.png) |
 
 ### Layout
 
