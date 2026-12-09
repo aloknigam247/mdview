@@ -29,12 +29,16 @@ Level 2
 | `***text***` | Combined emphasis |
 | `~~text~~` | Strikethrough |
 | `` `code` `` | Literal inline code |
+| `` `#!lang code` `` | Syntax-highlighted inline code |
 | `\*`, `\_`, `\$` | Escaped punctuation |
 | `&amp;`, `&#65;` | HTML entities |
 
 A blank line separates paragraphs. Two trailing spaces or a backslash before a newline create a hard break.
 An ordinary newline is a soft break; terminal output turns both kinds into newlines.
 Raw HTML such as `<sub>text</sub>` is allowed on the page, not sanitized; terminal output prints the tags.
+
+For `#!lang code`, use a known language and nonempty code in a paragraph; highlighting removes the marker.
+Heading, table-cell, and linked code stay ordinary inline code.
 
 ## Lists, quotes, and rules
 
@@ -99,8 +103,6 @@ Highlighting uses the shipped syntax set, not language validation.
 Aliases: `csharp` = C#; `http` = HTTP request/response; `jsonc` = JSON; `powershell`, `ps1`, `pwsh` = PowerShell.
 Alias matching ignores case.
 
-Inline highlighting: `` `#!lang code` `` in a paragraph, with a known language and nonempty code.
-The marker is removed when highlighted; heading, table-cell, and linked code stay ordinary inline code.
 Fences can nest inside lists/quotes. A `markdown` fence displays source, not a nested preview;
 use a longer outer fence to include shorter fences literally.
 
