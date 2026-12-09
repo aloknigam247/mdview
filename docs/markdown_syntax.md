@@ -161,8 +161,8 @@ source
 
 ## Surface limits
 
-- Browser math, diagrams, and charts need their external libraries; offline or invalid input may leave source,
-  placeholders, or warnings.
+- Math, Mermaid, Draw.io, and Plotly need their external browser libraries; offline or invalid input may leave
+  source, placeholders, or warnings.
 - Terminal Mermaid is source text. Draw.io/Plotly depend on a sidecar, whose output is not guaranteed diagram graphics;
   a missing command falls back to source.
 - Tables/code frames are rounded. Terminal task glyphs depend on the font; footnotes are textual.
