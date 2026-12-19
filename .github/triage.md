@@ -1,11 +1,5 @@
 # mdview: repository triage policy
 
-## Categories
-
-Use applicable categories from `bug`, `chore`, `docs`, `feature`, `performance`, `refactor`, `spike`, `tech-debt`,
-and `test`, usually one primary category with a secondary only when needed.
-For findings-only work, `spike` is normally the only category; never combine it with `bug`, `feature`, or `refactor`.
-
 ## Investigation
 
 Use `AGENTS.md` Architecture reality and Where to extend. Identify the affected crates and output surfaces:
