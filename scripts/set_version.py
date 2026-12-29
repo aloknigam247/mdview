@@ -31,6 +31,8 @@ def set_version(version):
 
     for pattern in root["workspace"]["members"]:
         for directory in pathlib.Path.cwd().glob(pattern):
+            if not directory.is_dir():
+                continue
             member = tomllib.loads((directory / "Cargo.toml").read_text(encoding="utf-8"))
             if member["package"]["version"] != {"workspace": True}:
                 raise ValueError(f"{directory} must inherit the workspace version")
