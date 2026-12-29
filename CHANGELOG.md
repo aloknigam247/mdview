@@ -1,3 +1,11 @@
+## [1.1.1](https://github.com/aloknigam247/mdview/compare/v1.1.0...v1.1.1) (2026-12-29)
+
+### Fixed
+
+* **ai:** prioritize correctness in logic reviews ([#104](https://github.com/aloknigam247/mdview/issues/104)) ([485d90c](https://github.com/aloknigam247/mdview/commit/485d90c221c1ed8da32bbe98b0bbfa7c6936aae6))
+* **ai:** require review worktree ([#105](https://github.com/aloknigam247/mdview/issues/105)) ([13473cf](https://github.com/aloknigam247/mdview/commit/13473cf9ed449c66c2375662367f22beef1d40ec))
+* **ai:** run code-review lenses as rubber-duck ([#101](https://github.com/aloknigam247/mdview/issues/101)) ([dac1283](https://github.com/aloknigam247/mdview/commit/dac1283bbbba5ff7b899d95b0489d7ded3dc65b7))
+
 ## [1.1.0](https://github.com/aloknigam247/mdview/compare/v1.0.3...v1.1.0) (2026-11-22)
 
 ### Added
