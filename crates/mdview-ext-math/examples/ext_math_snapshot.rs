@@ -52,19 +52,21 @@ fn walk<'a>(
     html_out: &mut String,
     term_out: &mut String,
 ) {
-    let rendered = matches!(node.data.borrow().value, NodeValue::Math(_));
-    if rendered {
-        if let Some(h) = ext.render_html(node, ctx) {
-            html_out.push_str(&h.0);
+    let is_math = matches!(node.data.borrow().value, NodeValue::Math(_));
+    if is_math {
+        if let Some(html) = ext.render_html(node, ctx) {
+            html_out.push_str(&html.0);
             html_out.push('\n');
         }
-        if let Some(t) = ext.render_terminal(node, ctx) {
-            for ch in t {
-                term_out.push_str(&ch.text);
+
+        if let Some(chunks) = ext.render_terminal(node, ctx) {
+            for chunk in chunks {
+                term_out.push_str(&chunk.text);
             }
             term_out.push('\n');
         }
     }
+
     for child in node.children() {
         walk(child, ext, ctx, html_out, term_out);
     }

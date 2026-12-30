@@ -43,7 +43,7 @@ const M = chord({ key: "m" });
  */
 async function installKeymap(page: Page, bindings: Record<string, Chord>): Promise<void> {
   await page.evaluate((binds) => {
-    const w = window as unknown as {
+    const viewer = window as unknown as {
       __mdv_config?: { keymap?: Record<string, unknown> };
       __mdvActions?: string[];
       __mdvToggleBionic?: () => void;
@@ -52,24 +52,25 @@ async function installKeymap(page: Page, bindings: Record<string, Chord>): Promi
       __mdvToggleToc?: () => void;
     };
 
-    const km = w.__mdv_config?.keymap;
-    if (!km) throw new Error("window.__mdv_config.keymap is missing");
+    const keymap = viewer.__mdv_config?.keymap;
+    if (!keymap) throw new Error("window.__mdv_config.keymap is missing");
 
     // Mutate in place — reassigning would break the dispatcher's reference and
     // silently disable every binding.
-    for (const key of Object.keys(km)) delete km[key];
-    for (const [action, binding] of Object.entries(binds)) km[action] = binding;
+    for (const key of Object.keys(keymap)) delete keymap[key];
+    for (const [action, binding] of Object.entries(binds)) keymap[action] = binding;
 
     const log: string[] = [];
-    w.__mdvActions = log;
+    viewer.__mdvActions = log;
     const wrap = (name: string, original?: () => void) => () => {
       log.push(name);
       original?.();
     };
-    w.__mdvToggleBionic = wrap("toggle-bionic", w.__mdvToggleBionic);
-    w.__mdvToggleCodemap = wrap("toggle-codemap", w.__mdvToggleCodemap);
-    w.__mdvToggleTheme = wrap("toggle-theme", w.__mdvToggleTheme);
-    w.__mdvToggleToc = wrap("toggle-toc", w.__mdvToggleToc);
+
+    viewer.__mdvToggleBionic = wrap("toggle-bionic", viewer.__mdvToggleBionic);
+    viewer.__mdvToggleCodemap = wrap("toggle-codemap", viewer.__mdvToggleCodemap);
+    viewer.__mdvToggleTheme = wrap("toggle-theme", viewer.__mdvToggleTheme);
+    viewer.__mdvToggleToc = wrap("toggle-toc", viewer.__mdvToggleToc);
   }, bindings);
 }
 

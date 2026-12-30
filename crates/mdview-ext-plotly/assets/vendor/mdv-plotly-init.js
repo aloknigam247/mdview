@@ -2,21 +2,24 @@
   function themedLayout(userLayout) {
     var root = document.documentElement;
     var style = getComputedStyle(root);
-    var bg =
+    var background =
       style.getPropertyValue("--mdv-bg").trim() || style.getPropertyValue("background-color").trim() || "#ffffff";
-    var base = { paper_bgcolor: bg, plot_bgcolor: bg };
+    var base = { paper_bgcolor: background, plot_bgcolor: background };
     if (!userLayout) return base;
-    for (var k in userLayout) {
-      if (Object.hasOwn(userLayout, k)) {
-        base[k] = userLayout[k];
+
+    for (var key in userLayout) {
+      if (Object.hasOwn(userLayout, key)) {
+        base[key] = userLayout[key];
       }
     }
+
     return base;
   }
 
   function mount(div) {
     if (div.dataset.mdvPlotlyMounted === "1") return;
     if (!window.Plotly) return;
+
     var raw = div.getAttribute("data-spec");
     if (!raw) return;
     var spec;
@@ -27,11 +30,13 @@
       div.dataset.mdvPlotlyMounted = "1";
       return;
     }
+
     if (!spec || !Array.isArray(spec.data)) {
       div.textContent = "[plotly: missing data array]";
       div.dataset.mdvPlotlyMounted = "1";
       return;
     }
+
     var layout = themedLayout(spec.layout);
     window.Plotly.newPlot(div, spec.data, layout, {
       responsive: true,

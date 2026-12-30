@@ -34,15 +34,16 @@ fn main() {
         let url = request.url().to_string();
         let (body, mime): (Vec<u8>, &str) = if url == "/" || url == "/index.html" {
             (html_page.as_bytes().to_vec(), "text/html; charset=utf-8")
-        } else if let Some(p) = url.strip_prefix("/vendor/") {
-            let path = assets_dir.join(p);
+        } else if let Some(asset_name) = url.strip_prefix("/vendor/") {
+            let path = assets_dir.join(asset_name);
             match fs::read(&path) {
-                Ok(bytes) => (bytes, guess_mime(p)),
+                Ok(bytes) => (bytes, guess_mime(asset_name)),
                 Err(_) => (b"not found".to_vec(), "text/plain"),
             }
         } else {
             (b"not found".to_vec(), "text/plain")
         };
+
         let header = Header::from_bytes(&b"Content-Type"[..], mime.as_bytes()).unwrap();
         let len = body.len();
         let response = Response::new(200.into(), vec![header], Cursor::new(body), Some(len), None);
@@ -87,12 +88,13 @@ fn render_page(src: &str) -> String {
 
 fn walk<'a>(node: &'a AstNode<'a>, ext: &Math, ctx: &RenderCtx<'_>, out: &mut String) {
     if matches!(node.data.borrow().value, NodeValue::Math(_)) {
-        if let Some(h) = ext.render_html(node, ctx) {
-            out.push_str(&h.0);
+        if let Some(html) = ext.render_html(node, ctx) {
+            out.push_str(&html.0);
             out.push('\n');
             return;
         }
     }
+
     for child in node.children() {
         walk(child, ext, ctx, out);
     }

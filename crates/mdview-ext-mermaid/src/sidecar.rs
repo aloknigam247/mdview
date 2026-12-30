@@ -32,16 +32,18 @@ pub enum SidecarError {
 /// to inject a specific binary (or a non-existent path to simulate a missing
 /// sidecar) without mutating the process environment.
 pub fn locate_sidecar(override_path: Option<&Path>) -> Option<PathBuf> {
-    if let Some(p) = override_path {
-        return if p.exists() {
-            Some(p.to_path_buf())
+    if let Some(path) = override_path {
+        return if path.exists() {
+            Some(path.to_path_buf())
         } else {
             None
         };
     }
-    if let Ok(p) = which::which(SIDECAR_BIN) {
-        return Some(p);
+
+    if let Ok(path) = which::which(SIDECAR_BIN) {
+        return Some(path);
     }
+
     if let Ok(current) = std::env::current_exe() {
         if let Some(dir) = current.parent() {
             let mut name = OsString::from(SIDECAR_BIN);
@@ -91,11 +93,11 @@ pub fn run_sidecar_with_timeout(
     let (tx, rx) = mpsc::channel();
     let mut stdout = child.stdout.take();
     thread::spawn(move || {
-        let mut buf = Vec::new();
+        let mut output = Vec::new();
         if let Some(stream) = stdout.as_mut() {
-            let _ = stream.read_to_end(&mut buf);
+            let _ = stream.read_to_end(&mut output);
         }
-        let _ = tx.send(buf);
+        let _ = tx.send(output);
     });
 
     let stdout_bytes = match rx.recv_timeout(timeout) {

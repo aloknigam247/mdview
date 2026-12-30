@@ -17,9 +17,10 @@ const md = readFileSync(fixturePath, "utf8");
 function extractPlotlyBlock(source) {
   const match = source.match(/```plotly\r?\n([\s\S]*?)\r?\n```/);
   if (!match) return "null";
+
   try {
-    const obj = JSON.parse(match[1]);
-    return JSON.stringify(obj);
+    const spec = JSON.parse(match[1]);
+    return JSON.stringify(spec);
   } catch {
     return "null";
   }
@@ -47,10 +48,12 @@ const html =
 
 const addr = process.env.MDV_PLOTLY_ADDR || "127.0.0.1:7686";
 const [host, portStr] = addr.split(":");
+
 const server = createServer((_req, res) => {
   res.writeHead(200, { "Content-Type": "text/html; charset=utf-8" });
   res.end(html);
 });
+
 server.listen(Number(portStr), host, () => {
   console.log(`demo fallback server listening on http://${addr}`);
 });

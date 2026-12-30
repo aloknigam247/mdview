@@ -76,19 +76,22 @@ impl Highlight {
     }
 
     fn syntax_for(lang: &str) -> &'static SyntaxReference {
-        let ss: &'static SyntaxSet = &SYNTAX_SET;
+        let syntaxes: &'static SyntaxSet = &SYNTAX_SET;
         if lang.is_empty() {
-            return ss.find_syntax_plain_text();
+            return syntaxes.find_syntax_plain_text();
         }
+
         if let Some(name) = canonical_lang(lang) {
-            if let Some(syn) = ss.find_syntax_by_name(name) {
-                return syn;
+            if let Some(syntax) = syntaxes.find_syntax_by_name(name) {
+                return syntax;
             }
         }
-        ss.find_syntax_by_token(lang)
-            .or_else(|| ss.find_syntax_by_name(lang))
-            .or_else(|| ss.find_syntax_by_extension(lang))
-            .unwrap_or_else(|| ss.find_syntax_plain_text())
+
+        syntaxes
+            .find_syntax_by_token(lang)
+            .or_else(|| syntaxes.find_syntax_by_name(lang))
+            .or_else(|| syntaxes.find_syntax_by_extension(lang))
+            .unwrap_or_else(|| syntaxes.find_syntax_plain_text())
     }
 
     fn code_info(node: &AstNode) -> Option<(String, String, BTreeSet<usize>)> {
@@ -124,20 +127,22 @@ impl Highlight {
         let (lang, code) = parse_inline_hashbang(literal)?;
         let syntax = syntax_for_strict(lang)?;
         let theme = Self::theme_for(ctx.theme.name.as_str());
-        let mut h = HighlightLines::new(syntax, theme);
-        let ranges = h.highlight_line(code, &SYNTAX_SET).ok()?;
+
+        let mut highlighter = HighlightLines::new(syntax, theme);
+        let ranges = highlighter.highlight_line(code, &SYNTAX_SET).ok()?;
         Some(as_24_bit_terminal_escaped(&ranges[..], false))
     }
 }
 
 fn parse_inline_hashbang(literal: &str) -> Option<(&str, &str)> {
     let rest = literal.strip_prefix("#!")?;
-    let sp = rest.find(' ')?;
-    let lang = &rest[..sp];
+    let separator = rest.find(' ')?;
+    let lang = &rest[..separator];
     if lang.is_empty() {
         return None;
     }
-    let code = &rest[sp + 1..];
+
+    let code = &rest[separator + 1..];
     if code.is_empty() {
         return None;
     }
@@ -145,15 +150,18 @@ fn parse_inline_hashbang(literal: &str) -> Option<(&str, &str)> {
 }
 
 fn syntax_for_strict(lang: &str) -> Option<&'static SyntaxReference> {
-    let ss: &'static SyntaxSet = &SYNTAX_SET;
+    let syntaxes: &'static SyntaxSet = &SYNTAX_SET;
+
     if let Some(name) = canonical_lang(lang) {
-        if let Some(syn) = ss.find_syntax_by_name(name) {
-            return Some(syn);
+        if let Some(syntax) = syntaxes.find_syntax_by_name(name) {
+            return Some(syntax);
         }
     }
-    ss.find_syntax_by_token(lang)
-        .or_else(|| ss.find_syntax_by_name(lang))
-        .or_else(|| ss.find_syntax_by_extension(lang))
+
+    syntaxes
+        .find_syntax_by_token(lang)
+        .or_else(|| syntaxes.find_syntax_by_name(lang))
+        .or_else(|| syntaxes.find_syntax_by_extension(lang))
 }
 
 impl MdViewExtension for Highlight {
@@ -165,10 +173,12 @@ impl MdViewExtension for Highlight {
         let (lang, source, highlighted) = Self::code_info(node)?;
         let tab_spaces = " ".repeat(ctx.tab_width as usize);
         let source = source.replace('\t', &tab_spaces);
+
         let syntax = Self::syntax_for(&lang);
         let mut parse_state = ParseState::new(syntax);
         let mut scope_stack = ScopeStack::new();
         let mut inner = String::new();
+
         for (idx, line) in LinesWithEndings::from(&source).enumerate() {
             let line_no = idx + 1;
             let ops = parse_state
@@ -178,6 +188,7 @@ impl MdViewExtension for Highlight {
                 line_tokens_to_classed_spans(line, &ops, ClassStyle::Spaced, &mut scope_stack)
                     .unwrap_or_else(|_| (html_escape(line), 0));
             let inline = balanced_line_html(&html);
+
             let class = if highlighted.contains(&line_no) {
                 "hl-line hl-line--mark"
             } else {
@@ -185,6 +196,7 @@ impl MdViewExtension for Highlight {
             };
             let _ = write!(inner, "<span class=\"{class}\">{inline}</span>");
         }
+
         let lang_attr = if lang.is_empty() {
             String::new()
         } else {
@@ -203,12 +215,14 @@ impl MdViewExtension for Highlight {
         let (lang, source, highlighted) = Self::code_info(node)?;
         let syntax = Self::syntax_for(&lang);
         let theme = Self::theme_for(ctx.theme.name.as_str());
-        let mut h = HighlightLines::new(syntax, theme);
+        let mut highlighter = HighlightLines::new(syntax, theme);
         let mut out = String::new();
+
         for (idx, line) in LinesWithEndings::from(&source).enumerate() {
             let line_no = idx + 1;
-            let ranges = h.highlight_line(line, &SYNTAX_SET).ok()?;
+            let ranges = highlighter.highlight_line(line, &SYNTAX_SET).ok()?;
             let ansi = as_24_bit_terminal_escaped(&ranges[..], false);
+
             if highlighted.contains(&line_no) {
                 out.push_str("\x1b[7m\u{258e}");
                 out.push_str(&ansi);
@@ -217,6 +231,7 @@ impl MdViewExtension for Highlight {
                 out.push_str(&ansi);
             }
         }
+
         out.push_str("\x1b[0m");
         Some(vec![TermChunk::plain(out)])
     }

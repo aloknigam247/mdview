@@ -13,16 +13,18 @@ fn render_page(src: &str) -> String {
     let arena = Arena::new();
     let opts = ComrakOptions::default();
     let root = parse_document(&arena, src, &opts);
+
     let theme = Theme {
         name: "light".to_string(),
         ..Theme::default()
     };
     let ctx = RenderCtx::new(&theme);
+
     let mut body = String::new();
     for child in root.children() {
         if matches!(child.data.borrow().value, NodeValue::CodeBlock(_)) {
-            if let Some(h) = Highlight.render_html(child, &ctx) {
-                body.push_str(&h.0);
+            if let Some(html) = Highlight.render_html(child, &ctx) {
+                body.push_str(&html.0);
                 body.push('\n');
             }
         }
@@ -40,12 +42,13 @@ code{{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:14px;}}\
 fn main() {
     let src = fs::read_to_string(fixture_path()).expect("read fixture");
     let page = render_page(&src);
+
     let server = Server::http("127.0.0.1:7682").expect("bind 127.0.0.1:7682");
     eprintln!("listening on http://127.0.0.1:7682");
-    for req in server.incoming_requests() {
+    for request in server.incoming_requests() {
         let content_type =
             Header::from_bytes(&b"Content-Type"[..], &b"text/html; charset=utf-8"[..]).unwrap();
-        let resp = Response::from_string(page.clone()).with_header(content_type);
-        let _ = req.respond(resp);
+        let response = Response::from_string(page.clone()).with_header(content_type);
+        let _ = request.respond(response);
     }
 }

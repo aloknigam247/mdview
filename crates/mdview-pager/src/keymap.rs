@@ -56,10 +56,13 @@ impl Keymap {
     pub fn from_toml_str(s: &str) -> Result<Self, KeymapError> {
         let file: KeymapFile = toml::from_str(s)?;
         let mut map = Keymap::defaults();
-        for (k, v) in file.bindings {
-            let action = Action::parse(&v).ok_or_else(|| KeymapError::UnknownAction(v.clone()))?;
-            map.bindings.insert(k, action);
+
+        for (key, action_name) in file.bindings {
+            let action = Action::parse(&action_name)
+                .ok_or_else(|| KeymapError::UnknownAction(action_name.clone()))?;
+            map.bindings.insert(key, action);
         }
+
         Ok(map)
     }
 
@@ -68,12 +71,14 @@ impl Keymap {
             Some(p) => Some(p.to_path_buf()),
             None => default_keymap_path(),
         };
-        if let Some(p) = resolved {
-            if p.exists() {
-                let s = std::fs::read_to_string(&p)?;
-                return Self::from_toml_str(&s);
+
+        if let Some(keymap_path) = resolved {
+            if keymap_path.exists() {
+                let contents = std::fs::read_to_string(&keymap_path)?;
+                return Self::from_toml_str(&contents);
             }
         }
+
         Ok(Self::defaults())
     }
 }

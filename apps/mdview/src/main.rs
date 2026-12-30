@@ -75,8 +75,9 @@ fn preflight_config() -> std::result::Result<(), i32> {
 fn validate_file(file: &std::path::Path) -> std::result::Result<(), i32> {
     use std::io::{ErrorKind, Write};
     let mut err = std::io::stderr();
+
     match std::fs::metadata(file) {
-        Ok(md) if md.is_dir() => {
+        Ok(metadata) if metadata.is_dir() => {
             let _ = writeln!(
                 err,
                 "mdview: '{}' is a directory, not a file",
@@ -96,6 +97,7 @@ fn validate_file(file: &std::path::Path) -> std::result::Result<(), i32> {
                     return Err(1);
                 }
             };
+
             if is_binary_input(&bytes) {
                 let _ = writeln!(
                     err,

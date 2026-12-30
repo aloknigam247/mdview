@@ -27,11 +27,14 @@ async fn serves_index() {
     bounded(async {
         let handle = serve(cfg()).await.unwrap();
         let url = format!("http://{}/", handle.addr());
-        let resp = reqwest::get(&url).await.unwrap();
-        assert_eq!(resp.status(), 200);
-        let body = resp.text().await.unwrap();
+
+        let response = reqwest::get(&url).await.unwrap();
+        assert_eq!(response.status(), 200);
+        let body = response.text().await.unwrap();
+
         assert!(body.contains("<p>hello</p>"));
         assert!(body.contains("__mdview_live"));
+
         handle.shutdown().await.unwrap();
     })
     .await;
@@ -126,17 +129,19 @@ async fn ws_pushes_theme() {
             .expect("WebSocket receive failed");
 
         handle.updater().push_theme("body{color:#000}".into()).await;
-        let msg = tokio::time::timeout(Duration::from_secs(2), socket.next())
+
+        let message = tokio::time::timeout(Duration::from_secs(2), socket.next())
             .await
             .unwrap()
             .unwrap()
             .unwrap();
-        let text = match msg {
+        let text = match message {
             Message::Text(t) => t.to_string(),
             other => panic!("expected text, got {other:?}"),
         };
-        let evt: LiveEvent = serde_json::from_str(&text).unwrap();
-        match evt {
+
+        let event: LiveEvent = serde_json::from_str(&text).unwrap();
+        match event {
             LiveEvent::Theme { css } => assert!(css.contains("#000")),
             other => panic!("expected theme, got {other:?}"),
         }

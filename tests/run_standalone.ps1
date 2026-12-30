@@ -152,25 +152,29 @@ function Wait-OwnedProcess($Result) {
 function Wait-OwnedServer($Result, [string]$Pattern, [int]$ExpectedPort) {
     $lastError = "The owned server has not reported its listening address."
     $cancellation = [System.Threading.CancellationTokenSource]::new($StartupTimeoutMs)
+
     $handler = [System.Net.Http.HttpClientHandler]::new()
     $handler.AllowAutoRedirect = $false
     $handler.UseProxy = $false
     $client = [System.Net.Http.HttpClient]::new($handler)
     $client.Timeout = [System.Threading.Timeout]::InfiniteTimeSpan
+
     try {
         while (-not $cancellation.IsCancellationRequested) {
             if ($Result.process.HasExited) {
                 throw "$($Result.name) exited before readiness with code $($Result.process.ExitCode)."
             }
             Update-Peak $Result
-            $text = [string](Get-Content -LiteralPath $Result.stdout -Raw) + "`n" +
+
+            $serverOutput = [string](Get-Content -LiteralPath $Result.stdout -Raw) + "`n" +
                 [string](Get-Content -LiteralPath $Result.stderr -Raw)
-            $match = [regex]::Match($text, $Pattern, [System.Text.RegularExpressions.RegexOptions]::Multiline)
+            $match = [regex]::Match($serverOutput, $Pattern, [System.Text.RegularExpressions.RegexOptions]::Multiline)
             if ($match.Success) {
                 $url = [Uri]$match.Groups["url"].Value
                 if ($ExpectedPort -ne 0 -and $url.Port -ne $ExpectedPort) {
                     throw "$($Result.name) reported an unexpected port: $($url.Port)."
                 }
+
                 try {
                     $response = $client.GetAsync(
                         $url, [System.Net.Http.HttpCompletionOption]::ResponseHeadersRead, $cancellation.Token
@@ -189,6 +193,7 @@ function Wait-OwnedServer($Result, [string]$Pattern, [int]$ExpectedPort) {
             }
             Start-Sleep -Milliseconds 100
         }
+
         throw "$($Result.name) readiness timed out after $StartupTimeoutMs ms. $lastError"
     } catch [System.OperationCanceledException] {
         throw "$($Result.name) readiness timed out after $StartupTimeoutMs ms. $lastError"

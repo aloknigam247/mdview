@@ -68,22 +68,25 @@ pub fn encode_local_to_sixel(path: &Path, sixel_supported: bool) -> Option<Strin
     if !sixel_supported {
         return None;
     }
-    let meta = std::fs::metadata(path).ok()?;
-    if meta.len() > MAX_IMAGE_BYTES {
+
+    let metadata = std::fs::metadata(path).ok()?;
+    if metadata.len() > MAX_IMAGE_BYTES {
         tracing::warn!(
             path = %path.display(),
-            bytes = meta.len(),
+            bytes = metadata.len(),
             "mdview: image exceeds 10 MB cap; emitting placeholder"
         );
         return None;
     }
+
     let bytes = std::fs::read(path).ok()?;
-    let ext = path
+    let extension = path
         .extension()
         .and_then(|s| s.to_str())
         .map(|s| s.to_ascii_lowercase())
         .unwrap_or_default();
-    let png = if ext == "svg" {
+
+    let png = if extension == "svg" {
         let svg = std::str::from_utf8(&bytes).ok()?;
         match mdview_sixel::svg_to_png(svg, RASTER_WIDTH_PX) {
             Ok(p) => p,
@@ -101,6 +104,7 @@ pub fn encode_local_to_sixel(path: &Path, sixel_supported: bool) -> Option<Strin
             }
         }
     };
+
     match mdview_sixel::encode_png(&png) {
         Ok(s) => Some(s),
         Err(e) => {

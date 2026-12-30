@@ -34,15 +34,17 @@ Body.
 fn parses_complex_sample() {
     let ext = FrontmatterExt::new();
     let mut src = SAMPLE.to_string();
+
     ext.pre_parse(&mut src);
     assert!(src.starts_with("# Hello"), "src = {:?}", src);
-    let v = ext.value().expect("frontmatter present");
-    assert_eq!(v["title"], "Building mdview");
-    assert_eq!(v["author"]["name"], "Alok Nigam");
-    assert_eq!(v["tags"][0], "rust");
-    assert_eq!(v["seo"]["keywords"][2], "tauri");
-    assert_eq!(v["related"][0]["url"], "/posts/tauri-vs-electron");
-    assert_eq!(v["metadata"]["reading_time"], 8);
+
+    let frontmatter = ext.value().expect("frontmatter present");
+    assert_eq!(frontmatter["title"], "Building mdview");
+    assert_eq!(frontmatter["author"]["name"], "Alok Nigam");
+    assert_eq!(frontmatter["tags"][0], "rust");
+    assert_eq!(frontmatter["seo"]["keywords"][2], "tauri");
+    assert_eq!(frontmatter["related"][0]["url"], "/posts/tauri-vs-electron");
+    assert_eq!(frontmatter["metadata"]["reading_time"], 8);
 }
 
 #[test]

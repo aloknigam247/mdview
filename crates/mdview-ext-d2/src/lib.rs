@@ -120,27 +120,29 @@ fn inline_svg(svg: &str) -> String {
 /// prefix as the first child. The container matches the highlight extension's
 /// `<pre class="mdv-code">…<code>` shape so theming is consistent.
 fn missing_cli_html(source: &str) -> String {
-    let mut s = String::from("<pre class=\"mdv-code\" data-lang=\"d2\"><code>");
-    s.push_str("<span class=\"mdv-d2-missing\" style=\"color:var(--mdv-error,#f38ba8)\">");
-    s.push_str(&escape_html(MISSING_CLI_PREFIX));
-    s.push_str("</span>\n");
-    s.push_str(&escape_html(source));
-    s.push_str("</code></pre>");
-    s
+    let mut html = String::from("<pre class=\"mdv-code\" data-lang=\"d2\"><code>");
+    html.push_str("<span class=\"mdv-d2-missing\" style=\"color:var(--mdv-error,#f38ba8)\">");
+    html.push_str(&escape_html(MISSING_CLI_PREFIX));
+    html.push_str("</span>\n");
+
+    html.push_str(&escape_html(source));
+    html.push_str("</code></pre>");
+    html
 }
 
 /// Render the d2 block as a code block with a red error-prefix line. Used
 /// when the `d2` CLI exists but fails (spawn / io / non-zero exit). Keeps
 /// the user's source visible AND surfaces the real diagnostic.
 fn render_error_html(source: &str, message: &str) -> String {
-    let mut s = String::from("<pre class=\"mdv-code\" data-lang=\"d2\"><code>");
-    s.push_str("<span class=\"mdv-d2-error\" style=\"color:var(--mdv-error,#f38ba8)\">");
-    s.push_str(&escape_html(RENDER_ERROR_PREFIX));
-    s.push_str(&escape_html(message));
-    s.push_str("</span>\n");
-    s.push_str(&escape_html(source));
-    s.push_str("</code></pre>");
-    s
+    let mut html = String::from("<pre class=\"mdv-code\" data-lang=\"d2\"><code>");
+    html.push_str("<span class=\"mdv-d2-error\" style=\"color:var(--mdv-error,#f38ba8)\">");
+    html.push_str(&escape_html(RENDER_ERROR_PREFIX));
+    html.push_str(&escape_html(message));
+    html.push_str("</span>\n");
+
+    html.push_str(&escape_html(source));
+    html.push_str("</code></pre>");
+    html
 }
 
 fn escape_html(s: &str) -> String {
@@ -321,10 +323,10 @@ mod tests {
     /// indistinguishable from "no `d2` on PATH" in the production code path,
     /// without touching the process environment.
     fn missing_path() -> std::path::PathBuf {
-        let mut p = std::env::temp_dir();
-        p.push("mdview-d2-tests");
-        p.push("definitely-not-a-real-d2-binary");
-        p
+        let mut path = std::env::temp_dir();
+        path.push("mdview-d2-tests");
+        path.push("definitely-not-a-real-d2-binary");
+        path
     }
 
     /// Stand-in for a `SixelRenderer` that's expected never to be called.

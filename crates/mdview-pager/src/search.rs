@@ -69,47 +69,50 @@ impl SearchIndex {
 /// reuse it for visible-width calculations.
 pub fn strip_ansi(input: &str) -> String {
     let bytes = input.as_bytes();
-    let mut out = String::with_capacity(bytes.len());
-    let mut i = 0;
-    while i < bytes.len() {
-        if bytes[i] == 0x1B && i + 1 < bytes.len() {
-            let next = bytes[i + 1];
+    let mut plain_text = String::with_capacity(bytes.len());
+    let mut offset = 0;
+
+    while offset < bytes.len() {
+        if bytes[offset] == 0x1B && offset + 1 < bytes.len() {
+            let next = bytes[offset + 1];
             if next == b'[' {
-                i += 2;
-                while i < bytes.len() {
-                    let b = bytes[i];
-                    i += 1;
-                    if (0x40..=0x7E).contains(&b) {
+                offset += 2;
+                while offset < bytes.len() {
+                    let byte = bytes[offset];
+                    offset += 1;
+                    if (0x40..=0x7E).contains(&byte) {
                         break;
                     }
                 }
                 continue;
             } else if next == b']' {
-                i += 2;
-                while i < bytes.len() {
-                    let b = bytes[i];
-                    if b == 0x07 {
-                        i += 1;
+                offset += 2;
+                while offset < bytes.len() {
+                    let byte = bytes[offset];
+                    if byte == 0x07 {
+                        offset += 1;
                         break;
                     }
-                    if b == 0x1B && i + 1 < bytes.len() && bytes[i + 1] == b'\\' {
-                        i += 2;
+                    if byte == 0x1B && offset + 1 < bytes.len() && bytes[offset + 1] == b'\\' {
+                        offset += 2;
                         break;
                     }
-                    i += 1;
+                    offset += 1;
                 }
                 continue;
             } else {
-                i += 2;
+                offset += 2;
                 continue;
             }
         }
-        let ch_len = utf8_char_len(bytes[i]);
-        let end = (i + ch_len).min(bytes.len());
-        out.push_str(std::str::from_utf8(&bytes[i..end]).unwrap_or(""));
-        i = end;
+
+        let ch_len = utf8_char_len(bytes[offset]);
+        let end = (offset + ch_len).min(bytes.len());
+        plain_text.push_str(std::str::from_utf8(&bytes[offset..end]).unwrap_or(""));
+        offset = end;
     }
-    out
+
+    plain_text
 }
 
 fn utf8_char_len(b: u8) -> usize {

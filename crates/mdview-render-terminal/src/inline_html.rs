@@ -109,8 +109,8 @@ pub enum HtmlTag {
 }
 
 pub fn classify(tag_text: &str) -> HtmlTag {
-    let t = tag_text.trim().to_ascii_lowercase();
-    match t.as_str() {
+    let normalized_tag = tag_text.trim().to_ascii_lowercase();
+    match normalized_tag.as_str() {
         "<sub>" => HtmlTag::SubOpen,
         "</sub>" => HtmlTag::SubClose,
         "<sup>" => HtmlTag::SupOpen,

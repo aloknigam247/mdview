@@ -5,12 +5,12 @@ use mdview_core::{StyleSpec, TermChunk, TermChunks};
 const DEFAULT_WIDTH: usize = 80;
 
 pub fn render(value: &Value, width: usize) -> TermChunks {
-    let w = if width == 0 {
+    let card_width = if width == 0 {
         DEFAULT_WIDTH
     } else {
         width.min(DEFAULT_WIDTH)
     };
-    let inner = w.saturating_sub(4);
+    let inner_width = card_width.saturating_sub(4);
 
     let mut lines: Vec<String> = Vec::new();
 
@@ -108,34 +108,42 @@ pub fn render(value: &Value, width: usize) -> TermChunks {
         ..Default::default()
     };
 
-    let top = format!("\u{256d}{}\u{256e}", "\u{2500}".repeat(w.saturating_sub(2)));
-    let bot = format!("\u{2570}{}\u{256f}", "\u{2500}".repeat(w.saturating_sub(2)));
+    let top = format!(
+        "\u{256d}{}\u{256e}",
+        "\u{2500}".repeat(card_width.saturating_sub(2))
+    );
+    let bottom = format!(
+        "\u{2570}{}\u{256f}",
+        "\u{2500}".repeat(card_width.saturating_sub(2))
+    );
 
     out.push(TermChunk::new(top, muted.clone()));
     out.push(TermChunk::plain("\n".to_string()));
 
     let mut first_line = true;
     for line in &lines {
-        let segments = wrap_to(line, inner);
-        for seg in segments {
+        let segments = wrap_to(line, inner_width);
+        for segment in segments {
             out.push(TermChunk::new("\u{2502} ".to_string(), muted.clone()));
-            let style = if first_line && !seg.is_empty() {
+            let style = if first_line && !segment.is_empty() {
                 title_style.clone()
             } else {
                 StyleSpec::default()
             };
-            let pad = inner.saturating_sub(visible_len(&seg));
-            out.push(TermChunk::new(seg, style));
+
+            let pad = inner_width.saturating_sub(visible_len(&segment));
+            out.push(TermChunk::new(segment, style));
             if pad > 0 {
                 out.push(TermChunk::plain(" ".repeat(pad)));
             }
+
             out.push(TermChunk::new(" \u{2502}".to_string(), muted.clone()));
             out.push(TermChunk::plain("\n".to_string()));
             first_line = false;
         }
     }
 
-    out.push(TermChunk::new(bot, muted));
+    out.push(TermChunk::new(bottom, muted));
     out.push(TermChunk::plain("\n".to_string()));
 
     out
@@ -196,18 +204,21 @@ fn wrap_to(s: &str, width: usize) -> Vec<String> {
     if width == 0 {
         return vec![s.to_string()];
     }
-    let mut out = Vec::new();
+
+    let mut lines = Vec::new();
     let chars: Vec<char> = s.chars().collect();
-    let mut i = 0;
-    while i < chars.len() {
-        let end = (i + width).min(chars.len());
-        out.push(chars[i..end].iter().collect());
-        i = end;
+    let mut start = 0;
+
+    while start < chars.len() {
+        let end = (start + width).min(chars.len());
+        lines.push(chars[start..end].iter().collect());
+        start = end;
     }
-    if out.is_empty() {
-        out.push(String::new());
+
+    if lines.is_empty() {
+        lines.push(String::new());
     }
-    out
+    lines
 }
 
 fn visible_len(s: &str) -> usize {

@@ -77,43 +77,47 @@ fn only_catppuccin_presets_remain() {
 
 #[test]
 fn css_contains_radii_and_custom_properties() {
-    let t = find("catppuccin-latte").unwrap();
-    let css = emit_css(t);
+    let theme = find("catppuccin-latte").unwrap();
+    let css = emit_css(theme);
+
     assert!(!css.is_empty());
     assert!(css.contains(":root"));
     assert!(css.contains("--mdv-fg:"));
     assert!(css.contains("--mdv-bg:"));
-    assert!(css.contains(&format!("--mdv-radius-md: {}px", t.radii.md)));
-    assert!(css.contains(&format!("--mdv-radius-sm: {}px", t.radii.sm)));
-    assert!(css.contains(&format!("--mdv-radius-lg: {}px", t.radii.lg)));
+    assert!(css.contains(&format!("--mdv-radius-md: {}px", theme.radii.md)));
+    assert!(css.contains(&format!("--mdv-radius-sm: {}px", theme.radii.sm)));
+    assert!(css.contains(&format!("--mdv-radius-lg: {}px", theme.radii.lg)));
     assert!(css.contains("line-height: 1.7"));
     assert!(css.contains("ui-monospace"));
 }
 
 #[test]
 fn ansi_emits_truecolor_sgr() {
-    let t = find("catppuccin-mocha").unwrap();
-    let s = style_for(t, "heading.1");
-    assert!(s.prefix.starts_with("\x1b["));
-    assert!(s.prefix.contains("38;2;"));
-    assert!(s.prefix.ends_with('m'));
-    assert_eq!(s.suffix, "\x1b[0m");
+    let theme = find("catppuccin-mocha").unwrap();
+    let style = style_for(theme, "heading.1");
+
+    assert!(style.prefix.starts_with("\x1b["));
+    assert!(style.prefix.contains("38;2;"));
+    assert!(style.prefix.ends_with('m'));
+    assert_eq!(style.suffix, "\x1b[0m");
 }
 
 #[test]
 fn ansi_256_fallback() {
-    let t = find("catppuccin-mocha").unwrap();
-    let s = style_for_depth(t, "link", ColorDepth::Palette256);
-    assert!(s.prefix.contains("38;5;"));
-    assert!(!s.prefix.contains("38;2;"));
+    let theme = find("catppuccin-mocha").unwrap();
+    let style = style_for_depth(theme, "link", ColorDepth::Palette256);
+
+    assert!(style.prefix.contains("38;5;"));
+    assert!(!style.prefix.contains("38;2;"));
 }
 
 #[test]
 fn ansi_unknown_key_is_empty() {
-    let t = find("catppuccin-latte").unwrap();
-    let s = style_for(t, "does.not.exist");
-    assert_eq!(s.prefix, "");
-    assert_eq!(s.suffix, "");
+    let theme = find("catppuccin-latte").unwrap();
+    let style = style_for(theme, "does.not.exist");
+
+    assert_eq!(style.prefix, "");
+    assert_eq!(style.suffix, "");
 }
 
 #[test]

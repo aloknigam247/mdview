@@ -32,6 +32,7 @@ fn main() -> std::io::Result<()> {
         if !entry.file_type()?.is_file() {
             continue;
         }
+
         let name = entry.file_name().to_string_lossy().into_owned();
         vendor.insert(name, fs::read(entry.path())?);
     }
@@ -66,6 +67,7 @@ fn build_page(src: &str) -> String {
     out.push_str("<title>mermaid demo</title>");
     out.push_str("<style>body{font-family:ui-sans-serif,system-ui;padding:2rem;background:#fff;}.mermaid{margin:1rem 0;}</style>");
     out.push_str("</head><body>\n");
+
     for node in root.descendants() {
         if matches!(node.data.borrow().value, NodeValue::CodeBlock(_)) {
             if let Some(html) = ext.render_html(node, &ctx) {
@@ -74,6 +76,7 @@ fn build_page(src: &str) -> String {
             }
         }
     }
+
     out.push_str("<script src=\"/vendor/mermaid.min.js\"></script>\n");
     out.push_str("<script src=\"/vendor/mdv-mermaid-init.js\"></script>\n");
     out.push_str("</body></html>\n");
@@ -81,10 +84,11 @@ fn build_page(src: &str) -> String {
 }
 
 fn handle(mut stream: TcpStream, site: &Site) -> std::io::Result<()> {
-    let mut buf = [0u8; 4096];
-    let n = stream.read(&mut buf)?;
-    let req = String::from_utf8_lossy(&buf[..n]);
-    let path = req
+    let mut request_bytes = [0u8; 4096];
+    let bytes_read = stream.read(&mut request_bytes)?;
+    let request = String::from_utf8_lossy(&request_bytes[..bytes_read]);
+
+    let path = request
         .split_whitespace()
         .nth(1)
         .unwrap_or("/")
@@ -100,6 +104,7 @@ fn handle(mut stream: TcpStream, site: &Site) -> std::io::Result<()> {
             site.html.as_bytes(),
         );
     }
+
     if let Some(name) = path.strip_prefix("/vendor/") {
         if name.contains("..") {
             return respond(&mut stream, 400, "text/plain", b"bad path");
@@ -108,6 +113,7 @@ fn handle(mut stream: TcpStream, site: &Site) -> std::io::Result<()> {
             return respond(&mut stream, 200, "application/javascript", bytes);
         }
     }
+
     respond(&mut stream, 404, "text/plain", b"not found")
 }
 
@@ -123,10 +129,12 @@ fn respond(
         404 => "404 Not Found",
         _ => "500 Internal Server Error",
     };
+
     let header = format!(
         "HTTP/1.1 {status_line}\r\nContent-Type: {content_type}\r\nContent-Length: {}\r\nAccess-Control-Allow-Origin: *\r\nConnection: close\r\n\r\n",
         body.len()
     );
+
     stream.write_all(header.as_bytes())?;
     stream.write_all(body)?;
     stream.flush()

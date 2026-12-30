@@ -26,9 +26,10 @@ test("toc click resets horizontal scroll position", async ({ page }) => {
   // The browser cannot scroll past the end of the document, so the reachable
   // destination is the target's offset clamped to the maximum scroll position.
   const expectedY = await page.evaluate(() => {
-    const h = document.getElementById("target-section");
-    if (!h) throw new Error("target heading not found");
-    const targetY = h.getBoundingClientRect().top + window.scrollY;
+    const heading = document.getElementById("target-section");
+    if (!heading) throw new Error("target heading not found");
+
+    const targetY = heading.getBoundingClientRect().top + window.scrollY;
     const maxY = document.documentElement.scrollHeight - document.documentElement.clientHeight;
     return Math.min(targetY, maxY);
   });

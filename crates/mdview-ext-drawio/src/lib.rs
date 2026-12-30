@@ -162,10 +162,12 @@ mod tests {
         let arena = Arena::new();
         let md = "```drawio\n<mxfile><hello/></mxfile>\n```\n";
         let root = parse_document(&arena, md, &ComrakOptions::default());
-        let cb = first_code_block(root).expect("code block");
+        let code_block = first_code_block(root).expect("code block");
+
         let theme = Theme::default();
         let ctx = RenderCtx::new(&theme);
-        let html = Drawio.render_html(cb, &ctx).expect("html output");
+        let html = Drawio.render_html(code_block, &ctx).expect("html output");
+
         let body = "<mxfile><hello/></mxfile>\n";
         let expected = B64.encode(body.as_bytes());
         assert!(html.0.contains("drawio-viewer"));
@@ -181,10 +183,12 @@ mod tests {
         let arena = Arena::new();
         let md = "```drawio:scale=1.2\n<mxfile/>\n```\n";
         let root = parse_document(&arena, md, &ComrakOptions::default());
-        let cb = first_code_block(root).expect("code block");
+        let code_block = first_code_block(root).expect("code block");
+
         let theme = Theme::default();
         let ctx = RenderCtx::new(&theme);
-        let html = Drawio.render_html(cb, &ctx).expect("html output");
+        let html = Drawio.render_html(code_block, &ctx).expect("html output");
+
         assert!(html.0.contains("data-scale=\"1.2\""), "got: {}", html.0);
     }
 
@@ -193,11 +197,13 @@ mod tests {
         let arena = Arena::new();
         let md = "```rust\nfn main() {}\n```\n";
         let root = parse_document(&arena, md, &ComrakOptions::default());
-        let cb = first_code_block(root).expect("code block");
+        let code_block = first_code_block(root).expect("code block");
+
         let theme = Theme::default();
         let ctx = RenderCtx::new(&theme);
-        assert!(Drawio.render_html(cb, &ctx).is_none());
-        assert!(Drawio.render_terminal(cb, &ctx).is_none());
+
+        assert!(Drawio.render_html(code_block, &ctx).is_none());
+        assert!(Drawio.render_terminal(code_block, &ctx).is_none());
     }
 
     /// A path that is guaranteed not to exist on the host. Passing this to
@@ -205,10 +211,10 @@ mod tests {
     /// indistinguishable from "no `mdview-sidecar` on PATH" in the production
     /// code path, without touching the process environment.
     fn missing_path() -> std::path::PathBuf {
-        let mut p = std::env::temp_dir();
-        p.push("mdview-drawio-tests");
-        p.push("definitely-not-a-real-sidecar-binary");
-        p
+        let mut path = std::env::temp_dir();
+        path.push("mdview-drawio-tests");
+        path.push("definitely-not-a-real-sidecar-binary");
+        path
     }
 
     #[test]
@@ -216,6 +222,7 @@ mod tests {
         let body = "<mxfile/>\n";
         let missing = missing_path();
         let chunks = render_terminal_impl(body, Some(&missing));
+
         assert_eq!(chunks.len(), 1);
         let text = &chunks[0].text;
         assert!(

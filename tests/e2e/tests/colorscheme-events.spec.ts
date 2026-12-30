@@ -20,12 +20,12 @@ const T: Chord = {
 
 async function installThemeBinding(page: Page): Promise<void> {
   await page.evaluate((binding) => {
-    const w = window as unknown as { __mdv_config?: { keymap?: Record<string, unknown> } };
-    const km = w.__mdv_config?.keymap;
-    if (!km) throw new Error("window.__mdv_config.keymap is missing");
+    const viewer = window as unknown as { __mdv_config?: { keymap?: Record<string, unknown> } };
+    const keymap = viewer.__mdv_config?.keymap;
+    if (!keymap) throw new Error("window.__mdv_config.keymap is missing");
 
-    for (const key of Object.keys(km)) delete km[key];
-    km["toggle-theme"] = binding;
+    for (const key of Object.keys(keymap)) delete keymap[key];
+    keymap["toggle-theme"] = binding;
   }, T);
 }
 
@@ -41,13 +41,16 @@ test("theme action emits colorscheme and recolors every diagram", async ({ page 
   const response = await page.goto("/fixtures/everything.md");
   expect(response?.ok(), "fixture should be served").toBeTruthy();
   await page.waitForLoadState("networkidle");
+
   await expect(page.locator(".mermaid svg").first()).toBeVisible({ timeout: 15_000 });
   await expect(page.locator(".plotly-chart .main-svg").first()).toBeVisible({ timeout: 15_000 });
   await expect(page.locator(".mxgraph").first()).toBeVisible({ timeout: 15_000 });
+
   await installThemeBinding(page);
 
   const beforeClass = await page.locator("html").getAttribute("class");
   const before = await readDiagramColors(page);
+
   expect(before.mermaid, "Mermaid selector must capture a color").toBeTruthy();
   expect(before.plotly, "Plotly selector must capture a color").toBeTruthy();
   expect(before.drawio, "draw.io selector must capture a color").toBeTruthy();
@@ -55,14 +58,15 @@ test("theme action emits colorscheme and recolors every diagram", async ({ page 
   const eventSeen = page.evaluate(
     () =>
       new Promise((resolve, reject) => {
-        const w = window as unknown as {
+        const viewer = window as unknown as {
           __mdv_on?: (name: string, fn: (detail: unknown) => void) => void;
         };
-        if (typeof w.__mdv_on !== "function") {
+        if (typeof viewer.__mdv_on !== "function") {
           reject(new Error("window.__mdv_on is missing"));
           return;
         }
-        w.__mdv_on("colorscheme", (detail) => resolve(detail));
+
+        viewer.__mdv_on("colorscheme", (detail) => resolve(detail));
       }),
   );
 

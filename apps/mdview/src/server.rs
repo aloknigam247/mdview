@@ -68,20 +68,22 @@ pub enum Route {
 /// different file.
 fn percent_decode(s: &str) -> Option<String> {
     let bytes = s.as_bytes();
-    let mut out = Vec::with_capacity(bytes.len());
-    let mut i = 0;
-    while i < bytes.len() {
-        if bytes[i] == b'%' {
-            let hex = bytes.get(i + 1..i + 3)?;
+    let mut decoded = Vec::with_capacity(bytes.len());
+    let mut offset = 0;
+
+    while offset < bytes.len() {
+        if bytes[offset] == b'%' {
+            let hex = bytes.get(offset + 1..offset + 3)?;
             let hex = std::str::from_utf8(hex).ok()?;
-            out.push(u8::from_str_radix(hex, 16).ok()?);
-            i += 3;
+            decoded.push(u8::from_str_radix(hex, 16).ok()?);
+            offset += 3;
         } else {
-            out.push(bytes[i]);
-            i += 1;
+            decoded.push(bytes[offset]);
+            offset += 1;
         }
     }
-    String::from_utf8(out).ok()
+
+    String::from_utf8(decoded).ok()
 }
 
 /// Map a raw request target onto the serve root.
@@ -96,23 +98,29 @@ pub fn route_request(target: &str, root: &Path) -> Route {
     let Some(decoded) = percent_decode(path) else {
         return Route::BadRequest;
     };
+
     if decoded == "/" || decoded.is_empty() {
         return Route::Index;
     }
-    let rel = decoded.trim_start_matches('/');
-    if !rel.to_ascii_lowercase().ends_with(".md") {
+
+    let relative_path = decoded.trim_start_matches('/');
+    if !relative_path.to_ascii_lowercase().ends_with(".md") {
         return Route::NotFound;
     }
-    let rel = PathBuf::from(rel.replace('\\', "/"));
-    if rel
+
+    let relative_path = PathBuf::from(relative_path.replace('\\', "/"));
+    if relative_path
         .components()
         .any(|c| matches!(c, Component::ParentDir | Component::Prefix(_)))
-        || rel.is_absolute()
+        || relative_path.is_absolute()
     {
         return Route::NotFound;
     }
-    let (Ok(root_abs), Ok(target_abs)) = (root.canonicalize(), root.join(&rel).canonicalize())
-    else {
+
+    let (Ok(root_abs), Ok(target_abs)) = (
+        root.canonicalize(),
+        root.join(&relative_path).canonicalize(),
+    ) else {
         return Route::NotFound;
     };
     if !target_abs.starts_with(&root_abs) {

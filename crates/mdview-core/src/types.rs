@@ -289,22 +289,25 @@ mod tests {
 
     #[test]
     fn html_newtype_roundtrip() {
-        let h: Html = "<p>hi</p>".into();
-        assert_eq!(h.as_str(), "<p>hi</p>");
-        assert_eq!(h, Html::new("<p>hi</p>".to_string()));
+        let html: Html = "<p>hi</p>".into();
+
+        assert_eq!(html.as_str(), "<p>hi</p>");
+        assert_eq!(html, Html::new("<p>hi</p>".to_string()));
     }
 
     #[test]
     fn term_chunk_plain_has_default_style() {
-        let c = TermChunk::plain("x");
-        assert_eq!(c.text, "x");
-        assert_eq!(c.style, StyleSpec::default());
+        let chunk = TermChunk::plain("x");
+
+        assert_eq!(chunk.text, "x");
+        assert_eq!(chunk.style, StyleSpec::default());
     }
 
     #[test]
     fn render_ctx_defaults() {
-        let t = Theme::default();
-        let ctx = RenderCtx::new(&t);
+        let theme = Theme::default();
+        let ctx = RenderCtx::new(&theme);
+
         assert!(ctx.terminal_caps.is_none());
         assert!(ctx.source_dir.is_none());
         assert_eq!(ctx.resolve_asset("foo"), "foo");
@@ -312,7 +315,7 @@ mod tests {
 
     #[test]
     fn radii_default_is_curvy() {
-        let r = Radii::default();
-        assert!(r.sm < r.md && r.md < r.lg);
+        let radii = Radii::default();
+        assert!(radii.sm < radii.md && radii.md < radii.lg);
     }
 }

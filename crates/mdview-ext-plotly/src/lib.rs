@@ -115,14 +115,17 @@ impl Plotly {
             "source": source,
         })
         .to_string();
+
         let mut child = Command::new(sidecar)
             .stdin(Stdio::piped())
             .stdout(Stdio::piped())
             .stderr(Stdio::null())
             .spawn()?;
+
         if let Some(mut stdin) = child.stdin.take() {
             stdin.write_all(job.as_bytes())?;
         }
+
         let output = child.wait_with_output()?;
         if !output.status.success() {
             return Err(PlotlyError::SidecarFailed);
@@ -222,12 +225,14 @@ pub fn render_markdown_html(markdown: &str) -> String {
 /// Locate `fixtures/<name>` by walking upward from the crate root.
 pub fn locate_fixture(name: &str) -> std::path::PathBuf {
     let crate_root = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"));
+
     for up in 0..4 {
-        let mut p = crate_root.clone();
+        let mut directory = crate_root.clone();
         for _ in 0..up {
-            p.pop();
+            directory.pop();
         }
-        let candidate = p.join("fixtures").join(name);
+
+        let candidate = directory.join("fixtures").join(name);
         if candidate.exists() {
             return candidate;
         }

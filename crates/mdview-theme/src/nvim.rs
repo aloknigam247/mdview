@@ -26,36 +26,39 @@ pub fn theme_from_nvim_highlights(colorscheme: &str, hl: &BTreeMap<String, NvimH
     } else {
         catppuccin_latte::get()
     };
-    let fb = |k: &str| fallback.colors.get(k).cloned().unwrap_or_default();
+    let fallback_color = |k: &str| fallback.colors.get(k).cloned().unwrap_or_default();
 
-    let fg_hex = normal.fg.map(hex).unwrap_or_else(|| fb("fg"));
-    let bg_hex = normal.bg.map(hex).unwrap_or_else(|| fb("bg"));
+    let fg_hex = normal.fg.map(hex).unwrap_or_else(|| fallback_color("fg"));
+    let bg_hex = normal.bg.map(hex).unwrap_or_else(|| fallback_color("bg"));
+
     let accent_hex = hl
         .get("@markup.link")
         .or_else(|| hl.get("Function"))
         .and_then(|h| h.fg)
         .map(hex)
-        .unwrap_or_else(|| fb("accent"));
+        .unwrap_or_else(|| fallback_color("accent"));
+
     let muted_hex = hl
         .get("Comment")
         .and_then(|h| h.fg)
         .map(hex)
-        .unwrap_or_else(|| fb("muted"));
+        .unwrap_or_else(|| fallback_color("muted"));
+
     let code_bg_hex = hl
         .get("String")
         .and_then(|h| h.bg.or(h.fg))
         .map(hex)
-        .unwrap_or_else(|| fb("code.bg"));
+        .unwrap_or_else(|| fallback_color("code.bg"));
 
     let mut colors: BTreeMap<String, String> = BTreeMap::new();
     colors.insert("accent".into(), accent_hex.clone());
     colors.insert("bg".into(), bg_hex);
-    colors.insert("border.subtle".into(), fb("border.subtle"));
+    colors.insert("border.subtle".into(), fallback_color("border.subtle"));
     colors.insert("code.bg".into(), code_bg_hex.clone());
     colors.insert("fg".into(), fg_hex.clone());
     colors.insert("link".into(), accent_hex.clone());
     colors.insert("muted".into(), muted_hex.clone());
-    colors.insert("table.border".into(), fb("table.border"));
+    colors.insert("table.border".into(), fallback_color("table.border"));
 
     let mut styles: BTreeMap<String, StyleSpec> = BTreeMap::new();
     for n in 1..=6u8 {
@@ -152,11 +155,11 @@ fn is_dark_rgb(rgb: u32) -> bool {
 }
 
 fn looks_dark(name: &str) -> bool {
-    let n = name.to_ascii_lowercase();
-    n.contains("dark")
-        || n.contains("night")
-        || n.contains("dracula")
-        || n.contains("nord")
-        || n.contains("tokyonight")
-        || n.contains("gruvbox-dark")
+    let normalized_name = name.to_ascii_lowercase();
+    normalized_name.contains("dark")
+        || normalized_name.contains("night")
+        || normalized_name.contains("dracula")
+        || normalized_name.contains("nord")
+        || normalized_name.contains("tokyonight")
+        || normalized_name.contains("gruvbox-dark")
 }

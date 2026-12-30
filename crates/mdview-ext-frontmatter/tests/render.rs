@@ -30,17 +30,17 @@ metadata:
 
 fn setup() -> FrontmatterExt {
     let ext = FrontmatterExt::new();
-    let mut s = SAMPLE.to_string();
-    ext.pre_parse(&mut s);
+    let mut source = SAMPLE.to_string();
+    ext.pre_parse(&mut source);
     ext
 }
 
 fn body_of(html: &str) -> &str {
-    let i = html
+    let body_start = html
         .find("</style>")
-        .map(|i| i + "</style>".len())
+        .map(|style_end| style_end + "</style>".len())
         .unwrap_or(0);
-    &html[i..]
+    &html[body_start..]
 }
 
 #[test]
@@ -48,6 +48,7 @@ fn html_card_contains_recognized_fields() {
     let ext = setup();
     let theme = Theme::default();
     let ctx = RenderCtx::new(&theme);
+
     let html = ext.pre_render_html(&ctx).expect("card").0;
     let body = body_of(&html);
 
@@ -71,8 +72,8 @@ fn html_card_contains_recognized_fields() {
 #[test]
 fn html_card_emits_draft_badge_when_true() {
     let ext = FrontmatterExt::new();
-    let mut s = "---\ntitle: Hi\ndraft: true\n---\nbody".to_string();
-    ext.pre_parse(&mut s);
+    let mut source = "---\ntitle: Hi\ndraft: true\n---\nbody".to_string();
+    ext.pre_parse(&mut source);
     let theme = Theme::default();
     let ctx = RenderCtx::new(&theme);
     let html = ext.pre_render_html(&ctx).expect("card").0;
@@ -106,12 +107,14 @@ fn html_card_css_uses_em_so_it_follows_body_zoom() {
 #[test]
 fn html_card_suppresses_title_row_when_missing() {
     let ext = FrontmatterExt::new();
-    let mut s = "---\nsubtitle: only sub\n---\nbody".to_string();
-    ext.pre_parse(&mut s);
+    let mut source = "---\nsubtitle: only sub\n---\nbody".to_string();
+    ext.pre_parse(&mut source);
+
     let theme = Theme::default();
     let ctx = RenderCtx::new(&theme);
     let html = ext.pre_render_html(&ctx).expect("card").0;
     let body = body_of(&html);
+
     assert!(!body.contains("mdview-frontmatter__title"));
     assert!(body.contains("only sub"));
 }
@@ -125,8 +128,10 @@ fn terminal_card_uses_box_drawing() {
         width: 60,
         ..Default::default()
     });
+
     let chunks = ext.pre_render_terminal(&ctx).expect("chunks");
     let text: String = chunks.iter().map(|c| c.text.clone()).collect();
+
     assert!(text.contains('\u{256d}'));
     assert!(text.contains('\u{256e}'));
     assert!(text.contains('\u{2570}'));

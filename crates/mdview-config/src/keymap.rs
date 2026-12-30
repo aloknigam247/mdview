@@ -49,15 +49,17 @@ impl Key {
         if token.is_empty() {
             return Err(KeyParseError::Empty);
         }
+
         if token.len() == 1 {
-            let c = token.chars().next().unwrap();
-            if c.is_ascii_alphanumeric() {
-                return Ok(Key::Char(c.to_ascii_uppercase()));
+            let character = token.chars().next().unwrap();
+            if character.is_ascii_alphanumeric() {
+                return Ok(Key::Char(character.to_ascii_uppercase()));
             }
-            if c.is_ascii_graphic() {
-                return Ok(Key::Char(c));
+            if character.is_ascii_graphic() {
+                return Ok(Key::Char(character));
             }
         }
+
         let lower = token.to_ascii_lowercase();
         let key = match lower.as_str() {
             "backspace" => Key::Backspace,
@@ -75,13 +77,13 @@ impl Key {
             "tab" => Key::Tab,
             "up" => Key::Up,
             other if other.starts_with('f') && other.len() > 1 => {
-                let n: u8 = other[1..]
+                let function_number: u8 = other[1..]
                     .parse()
                     .map_err(|_| KeyParseError::UnknownToken(token.to_string()))?;
-                if !(1..=12).contains(&n) {
+                if !(1..=12).contains(&function_number) {
                     return Err(KeyParseError::UnknownToken(token.to_string()));
                 }
-                Key::F(n)
+                Key::F(function_number)
             }
             _ => return Err(KeyParseError::UnknownToken(token.to_string())),
         };
@@ -143,10 +145,10 @@ pub struct KeyBinding {
 
 impl KeyBinding {
     pub fn matches(&self, ev: &KeyEvent) -> bool {
-        let m = ev.modifiers;
-        self.ctrl == m.contains(KeyModifiers::CONTROL)
-            && self.alt == m.contains(KeyModifiers::ALT)
-            && self.super_ == m.contains(KeyModifiers::SUPER)
+        let modifiers = ev.modifiers;
+        self.ctrl == modifiers.contains(KeyModifiers::CONTROL)
+            && self.alt == modifiers.contains(KeyModifiers::ALT)
+            && self.super_ == modifiers.contains(KeyModifiers::SUPER)
             && self.shift_matches(ev)
             && self.key.matches_code(ev.code)
     }
@@ -216,8 +218,9 @@ impl FromStr for KeyBinding {
         let mut shift = false;
         let mut alt = false;
         let mut super_ = false;
-        for m in mods {
-            match m.to_ascii_lowercase().as_str() {
+
+        for modifier in mods {
+            match modifier.to_ascii_lowercase().as_str() {
                 "alt" | "meta" => {
                     if alt {
                         return Err(KeyParseError::DuplicateModifier {
@@ -254,13 +257,15 @@ impl FromStr for KeyBinding {
                     }
                     super_ = true;
                 }
-                _ => return Err(KeyParseError::UnknownToken((*m).to_string())),
+                _ => return Err(KeyParseError::UnknownToken((*modifier).to_string())),
             }
         }
+
         if key_tok.is_empty() {
             return Err(KeyParseError::MissingKey(s.to_string()));
         }
         let key = Key::parse(key_tok)?;
+
         Ok(KeyBinding {
             ctrl,
             shift,

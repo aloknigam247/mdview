@@ -15,17 +15,18 @@ pub fn encode_png(png_bytes: &[u8]) -> Result<String> {
     let rgba = img.to_rgba8();
     let rgba_bytes = rgba.as_raw();
 
-    let nq = NeuQuant::new(10, 256, rgba_bytes);
-    let palette = nq.color_map_rgb();
+    let quantizer = NeuQuant::new(10, 256, rgba_bytes);
+    let palette = quantizer.color_map_rgb();
 
     let pixel_count = (w as usize) * (h as usize);
     let mut rgb = Vec::with_capacity(pixel_count * 3);
+
     for i in 0..pixel_count {
-        let idx = nq.index_of(&rgba_bytes[i * 4..i * 4 + 4]);
-        let base = idx * 3;
-        rgb.push(palette[base]);
-        rgb.push(palette[base + 1]);
-        rgb.push(palette[base + 2]);
+        let palette_index = quantizer.index_of(&rgba_bytes[i * 4..i * 4 + 4]);
+        let rgb_offset = palette_index * 3;
+        rgb.push(palette[rgb_offset]);
+        rgb.push(palette[rgb_offset + 1]);
+        rgb.push(palette[rgb_offset + 2]);
     }
 
     sixel_string(
@@ -50,6 +51,7 @@ mod tests {
         for px in img.pixels_mut() {
             *px = image::Rgba([255, 0, 0, 255]);
         }
+
         let dyn_img = image::DynamicImage::ImageRgba8(img);
         let mut out = std::io::Cursor::new(Vec::new());
         dyn_img
@@ -61,9 +63,10 @@ mod tests {
     #[test]
     fn encodes_red_square_to_sixel() {
         let png = red_square_png(16);
-        let s = encode_png(&png).expect("sixel encode");
-        assert!(s.starts_with('\u{1b}'), "missing ESC prefix");
-        assert!(s.starts_with("\u{1b}P"), "missing DCS introducer");
-        assert!(s.ends_with("\u{1b}\\"), "missing ST terminator");
+        let encoded = encode_png(&png).expect("sixel encode");
+
+        assert!(encoded.starts_with('\u{1b}'), "missing ESC prefix");
+        assert!(encoded.starts_with("\u{1b}P"), "missing DCS introducer");
+        assert!(encoded.ends_with("\u{1b}\\"), "missing ST terminator");
     }
 }

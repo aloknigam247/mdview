@@ -32,6 +32,7 @@ fn renders_paragraph_and_emphasis() {
 fn renders_gfm_task_list_with_fluent_icons() {
     let md = "- [x] done\n- [ ] todo\n";
     let html = render_markdown(md, &ctx(), &Registry::new());
+
     assert!(
         html.contains("mdv-task-checked"),
         "Fluent CheckmarkCircle SVG missing: {html}"
@@ -40,6 +41,7 @@ fn renders_gfm_task_list_with_fluent_icons() {
         html.contains("mdv-task-unchecked"),
         "Fluent Circle SVG missing: {html}"
     );
+
     assert!(
         !html.contains("<input type=\"checkbox\""),
         "default checkbox input should be replaced: {html}"
@@ -146,13 +148,19 @@ fn renders_titled_image_as_figure() {
 
 #[test]
 fn renders_missing_local_image_as_placeholder() {
-    let tmp = std::env::temp_dir().join("mdview-img-tests");
-    std::fs::create_dir_all(&tmp).unwrap();
-    let c = RenderCtx {
-        source_dir: Some(tmp),
+    let source_dir = std::env::temp_dir().join("mdview-img-tests");
+    std::fs::create_dir_all(&source_dir).unwrap();
+    let context = RenderCtx {
+        source_dir: Some(source_dir),
         ..RenderCtx::default()
     };
-    let html = render_markdown("![missing](./does/not/exist.png)\n", &c, &Registry::new());
+
+    let html = render_markdown(
+        "![missing](./does/not/exist.png)\n",
+        &context,
+        &Registry::new(),
+    );
+
     assert!(
         html.contains("mdv-img-missing"),
         "missing placeholder not found: {html}"
@@ -171,15 +179,21 @@ fn renders_relative_without_source_dir_as_placeholder() {
 
 #[test]
 fn renders_local_existing_image_via_mdview_scheme() {
-    let tmp = std::env::temp_dir().join("mdview-img-tests");
-    std::fs::create_dir_all(&tmp).unwrap();
-    let img = tmp.join("hero.png");
-    std::fs::write(&img, b"fakepng").unwrap();
-    let c = RenderCtx {
-        source_dir: Some(tmp),
+    let source_dir = std::env::temp_dir().join("mdview-img-tests");
+    std::fs::create_dir_all(&source_dir).unwrap();
+    let image_path = source_dir.join("hero.png");
+    std::fs::write(&image_path, b"fakepng").unwrap();
+    let context = RenderCtx {
+        source_dir: Some(source_dir),
         ..RenderCtx::default()
     };
-    let html = render_markdown("![hero](hero.png \"Cover image\")\n", &c, &Registry::new());
+
+    let html = render_markdown(
+        "![hero](hero.png \"Cover image\")\n",
+        &context,
+        &Registry::new(),
+    );
+
     assert!(
         html.contains("mdview://localhost/"),
         "mdview scheme missing: {html}"

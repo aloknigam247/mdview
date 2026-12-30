@@ -17,28 +17,30 @@ const FIXTURE = fs.readFileSync(path.join(repoRoot, "fixtures/drawio.md"), "utf8
 
 function extractDrawio(md) {
   const lines = md.split(/\r?\n/);
-  const out = [];
+  const blocks = [];
   let inBlock = false;
   let info = "";
-  let buf = [];
-  for (const ln of lines) {
-    const m = /^```(.*)$/.exec(ln);
-    if (m) {
+  let bodyLines = [];
+
+  for (const line of lines) {
+    const fence = /^```(.*)$/.exec(line);
+    if (fence) {
       if (!inBlock) {
-        info = m[1].trim();
+        info = fence[1].trim();
         inBlock = true;
-        buf = [];
+        bodyLines = [];
       } else {
         if (info.split(/[:\s]/)[0].toLowerCase() === "drawio") {
-          out.push({ info, body: buf.join("\n") + "\n" });
+          blocks.push({ info, body: bodyLines.join("\n") + "\n" });
         }
         inBlock = false;
       }
     } else if (inBlock) {
-      buf.push(ln);
+      bodyLines.push(line);
     }
   }
-  return out;
+
+  return blocks;
 }
 
 const blocks = extractDrawio(FIXTURE);

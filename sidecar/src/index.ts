@@ -45,15 +45,17 @@ export async function dispatch(cmd: Command): Promise<Response> {
 async function processLine(line: string): Promise<void> {
   const trimmed = line.trim();
   if (!trimmed) return;
-  let cmd: Command;
+
+  let command: Command;
   try {
-    cmd = JSON.parse(trimmed) as Command;
+    command = JSON.parse(trimmed) as Command;
   } catch (e) {
     writeLine({ ok: false, error: "invalid JSON: " + (e instanceof Error ? e.message : String(e)) });
     return;
   }
-  const res = await dispatch(cmd);
-  writeLine(res);
+
+  const response = await dispatch(command);
+  writeLine(response);
 }
 
 async function main(): Promise<void> {
@@ -65,22 +67,25 @@ async function main(): Promise<void> {
 
   stdin.on("data", (chunk: string) => {
     buffer += chunk;
-    let idx = buffer.indexOf("\n");
-    while (idx >= 0) {
-      const line = buffer.slice(0, idx);
-      buffer = buffer.slice(idx + 1);
+
+    let newlineIndex = buffer.indexOf("\n");
+    while (newlineIndex >= 0) {
+      const line = buffer.slice(0, newlineIndex);
+      buffer = buffer.slice(newlineIndex + 1);
+
       chain = chain.then(() => processLine(line));
-      idx = buffer.indexOf("\n");
+      newlineIndex = buffer.indexOf("\n");
     }
   });
 
   await new Promise<void>((resolve) => {
     stdin.once("end", () => {
       if (buffer.length > 0) {
-        const last = buffer;
+        const lastLine = buffer;
         buffer = "";
-        chain = chain.then(() => processLine(last));
+        chain = chain.then(() => processLine(lastLine));
       }
+
       chain.then(() => resolve());
     });
   });

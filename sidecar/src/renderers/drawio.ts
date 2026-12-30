@@ -26,18 +26,20 @@ type Cell = {
 };
 
 function parseStyle(style: string): Record<string, string> {
-  const out: Record<string, string> = {};
-  if (!style) return out;
+  const properties: Record<string, string> = {};
+  if (!style) return properties;
+
   for (const part of style.split(";")) {
     if (!part) continue;
-    const eq = part.indexOf("=");
-    if (eq < 0) {
-      out[part] = "1";
+    const separator = part.indexOf("=");
+    if (separator < 0) {
+      properties[part] = "1";
       continue;
     }
-    out[part.slice(0, eq)] = part.slice(eq + 1);
+    properties[part.slice(0, separator)] = part.slice(separator + 1);
   }
-  return out;
+
+  return properties;
 }
 
 function escapeXml(s: string): string {
@@ -58,25 +60,27 @@ function findRootMxCells(doc: Document): Element[] {
 
 function readCells(doc: Document): Cell[] {
   const cells: Cell[] = [];
-  for (const el of findRootMxCells(doc)) {
-    const id = el.getAttribute("id") ?? "";
-    const value = el.getAttribute("value") ?? "";
-    const style = el.getAttribute("style") ?? "";
-    const vertex = el.getAttribute("vertex") === "1";
-    const edge = el.getAttribute("edge") === "1";
-    const source = el.getAttribute("source") ?? undefined;
-    const target = el.getAttribute("target") ?? undefined;
-    const parent = el.getAttribute("parent") ?? undefined;
-    const geomEl = el.getElementsByTagName("mxGeometry")[0];
+  for (const element of findRootMxCells(doc)) {
+    const id = element.getAttribute("id") ?? "";
+    const value = element.getAttribute("value") ?? "";
+    const style = element.getAttribute("style") ?? "";
+    const vertex = element.getAttribute("vertex") === "1";
+    const edge = element.getAttribute("edge") === "1";
+    const source = element.getAttribute("source") ?? undefined;
+    const target = element.getAttribute("target") ?? undefined;
+    const parent = element.getAttribute("parent") ?? undefined;
+
+    const geometryElement = element.getElementsByTagName("mxGeometry")[0];
     let geometry: Cell["geometry"];
-    if (geomEl) {
+    if (geometryElement) {
       geometry = {
-        x: Number(geomEl.getAttribute("x") ?? 0),
-        y: Number(geomEl.getAttribute("y") ?? 0),
-        width: Number(geomEl.getAttribute("width") ?? 0),
-        height: Number(geomEl.getAttribute("height") ?? 0),
+        x: Number(geometryElement.getAttribute("x") ?? 0),
+        y: Number(geometryElement.getAttribute("y") ?? 0),
+        width: Number(geometryElement.getAttribute("width") ?? 0),
+        height: Number(geometryElement.getAttribute("height") ?? 0),
       };
     }
+
     cells.push({ id, value, style, vertex, edge, source, target, parent, geometry });
   }
   return cells;
@@ -85,31 +89,36 @@ function readCells(doc: Document): Cell[] {
 function bounds(cells: Cell[]): { w: number; h: number } {
   let w = 200;
   let h = 200;
-  for (const c of cells) {
-    if (!c.geometry) continue;
-    const right = c.geometry.x + c.geometry.width;
-    const bottom = c.geometry.y + c.geometry.height;
+
+  for (const cell of cells) {
+    if (!cell.geometry) continue;
+    const right = cell.geometry.x + cell.geometry.width;
+    const bottom = cell.geometry.y + cell.geometry.height;
     if (right > w) w = right;
     if (bottom > h) h = bottom;
   }
+
   return { w: w + 40, h: h + 40 };
 }
 
 function renderVertex(c: Cell): string {
   if (!c.geometry) return "";
   const { x, y, width, height } = c.geometry;
-  const s = parseStyle(c.style);
-  const fill = s.fillColor ?? "#ffffff";
-  const stroke = s.strokeColor ?? "#333333";
-  const rx = s.rounded === "1" ? 8 : 0;
+
+  const style = parseStyle(c.style);
+  const fill = style.fillColor ?? "#ffffff";
+  const stroke = style.strokeColor ?? "#333333";
+  const rx = style.rounded === "1" ? 8 : 0;
+
   const label = escapeXml(c.value);
-  const tx = x + width / 2;
-  const ty = y + height / 2 + 4;
+  const labelX = x + width / 2;
+  const labelY = y + height / 2 + 4;
+
   return (
     `<g>` +
     `<rect x="${x}" y="${y}" width="${width}" height="${height}" rx="${rx}" ry="${rx}" ` +
     `fill="${fill}" stroke="${stroke}" stroke-width="1"/>` +
-    `<text x="${tx}" y="${ty}" text-anchor="middle" ` +
+    `<text x="${labelX}" y="${labelY}" text-anchor="middle" ` +
     `font-family="ui-sans-serif, system-ui, sans-serif" font-size="12" fill="#111">${label}</text>` +
     `</g>`
   );
@@ -121,15 +130,17 @@ function centerOf(c: Cell | undefined): { x: number; y: number } | null {
 }
 
 function renderEdge(c: Cell, byId: Map<string, Cell>): string {
-  const src = c.source ? byId.get(c.source) : undefined;
-  const dst = c.target ? byId.get(c.target) : undefined;
-  const a = centerOf(src);
-  const b = centerOf(dst);
-  if (!a || !b) return "";
-  const s = parseStyle(c.style);
-  const stroke = s.strokeColor ?? "#555";
+  const sourceCell = c.source ? byId.get(c.source) : undefined;
+  const targetCell = c.target ? byId.get(c.target) : undefined;
+  const start = centerOf(sourceCell);
+  const end = centerOf(targetCell);
+  if (!start || !end) return "";
+
+  const style = parseStyle(c.style);
+  const stroke = style.strokeColor ?? "#555";
+
   return (
-    `<line x1="${a.x}" y1="${a.y}" x2="${b.x}" y2="${b.y}" ` +
+    `<line x1="${start.x}" y1="${start.y}" x2="${end.x}" y2="${end.y}" ` +
     `stroke="${stroke}" stroke-width="1.5" marker-end="url(#mdview-arrow)"/>`
   );
 }

@@ -6,22 +6,24 @@ use tokio::process::Command;
 
 #[tokio::test]
 async fn daemonize_spawns_detached_child() {
-    let bin = env!("CARGO_BIN_EXE_mdview");
+    let executable = env!("CARGO_BIN_EXE_mdview");
     let config = tempfile::tempdir().expect("isolated config");
     let fixture = std::env::current_dir()
         .unwrap()
         .join("../../fixtures/gfm.md");
-    let mut command = Command::new(bin);
+
+    let mut command = Command::new(executable);
     command
         .arg(&fixture)
         .env("XDG_CONFIG_HOME", config.path())
         .env_remove("MDVIEW_DETACHED")
         .env_remove("MDVIEW_NO_DAEMONIZE")
         .env_remove("MDV_PROFILE");
-    let (out, elapsed) = support::run(command, Duration::from_secs(10))
+
+    let (output, elapsed) = support::run(command, Duration::from_secs(10))
         .await
         .expect("run daemonizing parent within its deadline");
-    let status = out.status;
+    let status = output.status;
 
     assert!(
         status.success(),

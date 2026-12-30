@@ -280,21 +280,24 @@ fn footnote_reference_is_visible() {
 fn output_has_no_orphan_escape_sequences() {
     let md = include_test_doc();
     let out = render_str(md, &ctx(), &Registry::new());
-    let bytes: Vec<char> = out.chars().collect();
+
+    let characters: Vec<char> = out.chars().collect();
     let mut i = 0;
-    while i < bytes.len() {
-        if bytes[i] == '\x1b' {
-            assert!(i + 1 < bytes.len(), "trailing ESC at end of output");
+
+    while i < characters.len() {
+        if characters[i] == '\x1b' {
+            assert!(i + 1 < characters.len(), "trailing ESC at end of output");
             assert_eq!(
-                bytes[i + 1],
+                characters[i + 1],
                 '[',
                 "ESC not followed by '[' at index {i}; got {:?}",
-                bytes[i + 1]
+                characters[i + 1]
             );
-            let mut j = i + 2;
+
+            let mut cursor = i + 2;
             let mut terminated = false;
-            while j < bytes.len() {
-                let c = bytes[j];
+            while cursor < characters.len() {
+                let c = characters[cursor];
                 if c.is_ascii_alphabetic() {
                     terminated = true;
                     break;
@@ -302,10 +305,11 @@ fn output_has_no_orphan_escape_sequences() {
                 if !(c.is_ascii_digit() || c == ';' || c == ':' || c == '?') {
                     break;
                 }
-                j += 1;
+                cursor += 1;
             }
+
             assert!(terminated, "CSI sequence at {i} not terminated by alpha");
-            i = j + 1;
+            i = cursor + 1;
         } else {
             i += 1;
         }
