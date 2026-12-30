@@ -6,17 +6,24 @@ use image::GenericImageView;
 /// source width), and re-encode as PNG.
 pub fn raster_to_png(bytes: &[u8], max_width_px: u32) -> Result<Vec<u8>> {
     let img = image::load_from_memory(bytes).map_err(|e| Error::Image(e.to_string()))?;
-    let (src_w, src_h) = img.dimensions();
-    if src_w == 0 || src_h == 0 {
+    let (source_width, source_height) = img.dimensions();
+    if source_width == 0 || source_height == 0 {
         return Err(Error::Image("zero-sized image".into()));
     }
-    let target = max_width_px.max(1);
-    let scaled = if src_w <= target {
+
+    let target_width = max_width_px.max(1);
+    let scaled = if source_width <= target_width {
         img
     } else {
-        let new_h = ((src_h as u64 * target as u64) / src_w as u64).max(1) as u32;
-        img.resize_exact(target, new_h, image::imageops::FilterType::Lanczos3)
+        let target_height =
+            ((source_height as u64 * target_width as u64) / source_width as u64).max(1) as u32;
+        img.resize_exact(
+            target_width,
+            target_height,
+            image::imageops::FilterType::Lanczos3,
+        )
     };
+
     let mut out = std::io::Cursor::new(Vec::new());
     scaled
         .write_to(&mut out, image::ImageFormat::Png)
@@ -33,6 +40,7 @@ mod tests {
         for px in img.pixels_mut() {
             *px = image::Rgba([0, 0, 255, 255]);
         }
+
         let dyn_img = image::DynamicImage::ImageRgba8(img);
         let mut out = std::io::Cursor::new(Vec::new());
         dyn_img.write_to(&mut out, image::ImageFormat::Png).unwrap();

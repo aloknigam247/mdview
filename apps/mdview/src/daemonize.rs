@@ -75,9 +75,9 @@ pub fn daemonize() -> Result<Spawned> {
     // terminators. The STARTUPINFO and PROCESS_INFORMATION structs are
     // zero-initialised per MSDN.
     let ok = unsafe {
-        let mut si: STARTUPINFOW = zeroed();
-        let mut pi: PROCESS_INFORMATION = zeroed();
-        si.cb = std::mem::size_of::<STARTUPINFOW>() as u32;
+        let mut startup_info: STARTUPINFOW = zeroed();
+        let mut process_info: PROCESS_INFORMATION = zeroed();
+        startup_info.cb = std::mem::size_of::<STARTUPINFOW>() as u32;
 
         let ok = CreateProcessW(
             std::ptr::null(),
@@ -88,12 +88,13 @@ pub fn daemonize() -> Result<Spawned> {
             flags,
             env_block.as_mut_ptr().cast(),
             std::ptr::null(),
-            &si,
-            &mut pi,
+            &startup_info,
+            &mut process_info,
         );
+
         if ok != 0 {
-            CloseHandle(pi.hThread);
-            CloseHandle(pi.hProcess);
+            CloseHandle(process_info.hThread);
+            CloseHandle(process_info.hProcess);
         }
         ok
     };
@@ -107,35 +108,38 @@ pub fn daemonize() -> Result<Spawned> {
 #[cfg(windows)]
 fn build_env_with_marker() -> Vec<u16> {
     use std::os::windows::ffi::OsStrExt;
-    let mut out: Vec<u16> = Vec::new();
+    let mut environment: Vec<u16> = Vec::new();
     let mut marker_seen = false;
-    for (k, v) in std::env::vars_os() {
-        if k.to_string_lossy().eq_ignore_ascii_case(MARKER_ENV) {
+
+    for (key, value) in std::env::vars_os() {
+        if key.to_string_lossy().eq_ignore_ascii_case(MARKER_ENV) {
             marker_seen = true;
-            push_pair(&mut out, MARKER_ENV, "1");
+            push_pair(&mut environment, MARKER_ENV, "1");
         } else {
             let mut pair = std::ffi::OsString::new();
-            pair.push(&k);
+            pair.push(&key);
             pair.push("=");
-            pair.push(&v);
-            out.extend(pair.encode_wide());
-            out.push(0);
+            pair.push(&value);
+            environment.extend(pair.encode_wide());
+            environment.push(0);
         }
     }
+
     if !marker_seen {
-        push_pair(&mut out, MARKER_ENV, "1");
+        push_pair(&mut environment, MARKER_ENV, "1");
     }
-    out.push(0);
-    out
+
+    environment.push(0);
+    environment
 }
 
 #[cfg(windows)]
 fn push_pair(out: &mut Vec<u16>, key: &str, val: &str) {
     use std::os::windows::ffi::OsStrExt;
-    let mut s = std::ffi::OsString::from(key);
-    s.push("=");
-    s.push(val);
-    out.extend(s.encode_wide());
+    let mut pair = std::ffi::OsString::from(key);
+    pair.push("=");
+    pair.push(val);
+    out.extend(pair.encode_wide());
     out.push(0);
 }
 

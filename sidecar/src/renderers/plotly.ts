@@ -10,11 +10,12 @@ let plotlyModule: PlotlyLike | null = null;
 
 async function loadPlotly(): Promise<PlotlyLike> {
   if (plotlyModule) return plotlyModule;
+
   getDom();
   const mod = (await import("plotly.js-dist-min")) as unknown as { default: PlotlyLike } | PlotlyLike;
-  const m = (mod as { default?: PlotlyLike }).default ?? (mod as PlotlyLike);
-  plotlyModule = m;
-  return m;
+  const plotly = (mod as { default?: PlotlyLike }).default ?? (mod as PlotlyLike);
+  plotlyModule = plotly;
+  return plotly;
 }
 
 type Spec = { data?: unknown; layout?: unknown; config?: unknown };
@@ -22,6 +23,7 @@ type Spec = { data?: unknown; layout?: unknown; config?: unknown };
 function parseSpec(source: string): Spec {
   const trimmed = source.trim();
   if (!trimmed) return {};
+
   const parsed = JSON.parse(trimmed) as unknown;
   if (Array.isArray(parsed)) return { data: parsed };
   if (parsed && typeof parsed === "object") return parsed as Spec;
@@ -29,32 +31,35 @@ function parseSpec(source: string): Spec {
 }
 
 export async function renderPlotly(source: string, opts?: Record<string, unknown>): Promise<string> {
-  const p = await loadPlotly();
+  const plotly = await loadPlotly();
   const spec = parseSpec(source);
+
   const doc = (globalThis as unknown as { document: Document }).document;
-  const gd = doc.createElement("div");
-  gd.style.width = "640px";
-  gd.style.height = "480px";
-  doc.body.appendChild(gd);
+  const container = doc.createElement("div");
+  container.style.width = "640px";
+  container.style.height = "480px";
+  doc.body.appendChild(container);
 
   try {
     const data = (spec.data ?? []) as unknown;
     const layout = (spec.layout ?? {}) as Record<string, unknown>;
-    await p.newPlot(gd, data, layout, { displayModeBar: false, staticPlot: true });
+    await plotly.newPlot(container, data, layout, { displayModeBar: false, staticPlot: true });
+
     const width = Number(opts?.width ?? 640);
     const height = Number(opts?.height ?? 480);
-    const dataUrl = await p.toImage(gd, { format: "svg", width, height });
+    const dataUrl = await plotly.toImage(container, { format: "svg", width, height });
     if (!dataUrl.startsWith("data:image/svg+xml")) throw new Error("plotly: toImage did not return SVG");
+
     const comma = dataUrl.indexOf(",");
     const payload = dataUrl.slice(comma + 1);
     const svg = decodeURIComponent(payload);
     return svg;
   } finally {
     try {
-      p.purge(gd);
+      plotly.purge(container);
     } catch {
       /* ignore */
     }
-    gd.remove();
+    container.remove();
   }
 }

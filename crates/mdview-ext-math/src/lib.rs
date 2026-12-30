@@ -51,12 +51,14 @@ impl MdViewExtension for Math {
             NodeValue::CodeBlock(cb) if is_math_info(&cb.info) => (cb.literal.clone(), true),
             _ => return None,
         };
-        let attr = escape_html(&tex, true);
-        let body = escape_html(&tex, false);
+
+        let escaped_attribute = escape_html(&tex, true);
+        let escaped_body = escape_html(&tex, false);
+
         Some(Html(if display {
-            format!("<div class=\"mdv-math-block\" data-tex=\"{attr}\">\\[{body}\\]</div>")
+            format!("<div class=\"mdv-math-block\" data-tex=\"{escaped_attribute}\">\\[{escaped_body}\\]</div>")
         } else {
-            format!("<span class=\"mdv-math\" data-tex=\"{attr}\">\\({body}\\)</span>")
+            format!("<span class=\"mdv-math\" data-tex=\"{escaped_attribute}\">\\({escaped_body}\\)</span>")
         }))
     }
 
@@ -71,9 +73,11 @@ impl MdViewExtension for Math {
             NodeValue::CodeBlock(cb) if is_math_info(&cb.info) => cb.literal.clone(),
             _ => return None,
         };
+
         let text = tex_to_unicode(&tex)
             .filter(|u| !u.trim().is_empty())
             .unwrap_or_else(|| fallback_box(&tex));
+
         Some(vec![TermChunk::plain(text)])
     }
 

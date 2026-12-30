@@ -17,11 +17,12 @@ fn ev(code: KeyCode, mods: KeyModifiers) -> KeyEvent {
 fn key_string_parses_known_good() {
     let cases = ["Q", "Ctrl+Q", "Ctrl+Shift+F1", "Down", "Alt+PageUp"];
     for c in cases {
-        let b: KeyBinding = c.parse().unwrap_or_else(|e| panic!("{c}: {e}"));
+        let binding: KeyBinding = c.parse().unwrap_or_else(|e| panic!("{c}: {e}"));
         // Round-trip via Display must reparse to the same binding.
-        let s = b.to_string();
-        let b2: KeyBinding = s.parse().unwrap();
-        assert_eq!(b, b2, "round-trip for {c}");
+        let formatted = binding.to_string();
+        let reparsed: KeyBinding = formatted.parse().unwrap();
+
+        assert_eq!(binding, reparsed, "round-trip for {c}");
     }
 }
 
@@ -34,25 +35,31 @@ fn key_string_rejects_bad() {
 
 #[test]
 fn modifier_order_canonicalizes() {
-    let a: KeyBinding = "Shift+Ctrl+Q".parse().unwrap();
-    let b: KeyBinding = "Ctrl+Shift+Q".parse().unwrap();
-    assert_eq!(a, b);
+    let shift_first: KeyBinding = "Shift+Ctrl+Q".parse().unwrap();
+    let ctrl_first: KeyBinding = "Ctrl+Shift+Q".parse().unwrap();
+
+    assert_eq!(shift_first, ctrl_first);
 }
 
 #[test]
 fn lookup_matches_configured_binding() {
-    let cfg = Config::from_toml_str("[keymap]\nquit = \"Ctrl+Q\"\n");
-    let km = &cfg.keymap;
+    let config = Config::from_toml_str("[keymap]\nquit = \"Ctrl+Q\"\n");
+    let keymap = &config.keymap;
+
     assert_eq!(
-        km.lookup(&ev(KeyCode::Char('q'), KeyModifiers::CONTROL)),
+        keymap.lookup(&ev(KeyCode::Char('q'), KeyModifiers::CONTROL)),
         Some(Action::Quit)
     );
-    assert_eq!(km.lookup(&ev(KeyCode::Char('q'), KeyModifiers::NONE)), None);
+    assert_eq!(
+        keymap.lookup(&ev(KeyCode::Char('q'), KeyModifiers::NONE)),
+        None
+    );
 }
 
 #[test]
 fn override_default_via_toml() {
     let cfg = Config::from_toml_str("[keymap]\nquit = \"Ctrl+T\"\n");
+
     assert_eq!(
         cfg.keymap
             .lookup(&ev(KeyCode::Char('t'), KeyModifiers::CONTROL)),

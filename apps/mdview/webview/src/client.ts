@@ -73,24 +73,26 @@ const extensions: ExtensionInit[] = [
 ];
 
 function root(): HTMLElement {
-    let el = document.getElementById("mdv-content");
-    if (!el) {
-        el = document.createElement("article");
-        el.id = "mdv-content";
+    let content = document.getElementById("mdv-content");
+    if (!content) {
+        content = document.createElement("article");
+        content.id = "mdv-content";
         const main = document.getElementById("mdv") ?? document.body;
-        main.appendChild(el);
+        main.appendChild(content);
     }
-    return el;
+
+    return content;
 }
 
 function themeNode(): HTMLStyleElement {
-    let el = document.getElementById("mdv-theme") as HTMLStyleElement | null;
-    if (!el) {
-        el = document.createElement("style");
-        el.id = "mdv-theme";
-        document.head.appendChild(el);
+    let themeStyle = document.getElementById("mdv-theme") as HTMLStyleElement | null;
+    if (!themeStyle) {
+        themeStyle = document.createElement("style");
+        themeStyle.id = "mdv-theme";
+        document.head.appendChild(themeStyle);
     }
-    return el;
+
+    return themeStyle;
 }
 
 async function runExtensions(scope: HTMLElement): Promise<void> {
@@ -98,6 +100,7 @@ async function runExtensions(scope: HTMLElement): Promise<void> {
         const nodes = scope.querySelectorAll<HTMLElement>(ext.selector);
         for (const node of Array.from(nodes)) {
             if (node.dataset.mdvInit === ext.name) continue;
+
             node.dataset.mdvInit = ext.name;
             try {
                 await ext.init(node);
@@ -134,24 +137,24 @@ async function apply(msg: Msg): Promise<void> {
 function connect(): void {
     const proto = location.protocol === "https:" ? "wss:" : "ws:";
     const url = `${proto}//${location.host}/__mdview_live`;
-    const ws = new WebSocket(url);
+    const socket = new WebSocket(url);
 
-    ws.addEventListener("message", (ev) => {
+    socket.addEventListener("message", (ev) => {
         try {
-            const msg = JSON.parse(typeof ev.data === "string" ? ev.data : "") as Msg;
-            void apply(msg);
+            const message = JSON.parse(typeof ev.data === "string" ? ev.data : "") as Msg;
+            void apply(message);
         } catch (err) {
             console.warn("[mdview] bad message", err);
         }
     });
 
-    ws.addEventListener("close", () => {
+    socket.addEventListener("close", () => {
         setTimeout(connect, 1000);
     });
 
-    ws.addEventListener("error", () => {
+    socket.addEventListener("error", () => {
         try {
-            ws.close();
+            socket.close();
         } catch {
             /* noop */
         }

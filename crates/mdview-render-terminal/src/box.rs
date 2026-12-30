@@ -29,20 +29,21 @@ pub fn code_frame(lang: Option<&str>, body: &str, theme: &Theme) -> TermChunks {
     let inner_w = max_content.max(label_w + 4).max(10);
 
     let top = {
-        let mut s = String::new();
-        s.push(TL);
-        s.push(H);
-        s.push(H);
-        s.push(H);
+        let mut border = String::new();
+        border.push(TL);
+        border.push(H);
+        border.push(H);
+        border.push(H);
         if !label.is_empty() {
-            s.push_str(&label);
+            border.push_str(&label);
         }
+
         let used = 4 + label_w;
         for _ in used..(inner_w + 2) {
-            s.push(H);
+            border.push(H);
         }
-        s.push(TR);
-        s
+        border.push(TR);
+        border
     };
     chunks.push_styled(top, muted.clone());
     chunks.push_plain("\n");
@@ -52,24 +53,26 @@ pub fn code_frame(lang: Option<&str>, body: &str, theme: &Theme) -> TermChunks {
         row.push(V);
         row.push(' ');
         row.push_str(line);
+
         let pad = inner_w.saturating_sub(UnicodeWidthStr::width(*line));
         for _ in 0..pad {
             row.push(' ');
         }
         row.push(' ');
         row.push(V);
+
         chunks.push_styled(row, muted.clone());
         chunks.push_plain("\n");
     }
 
     let bottom = {
-        let mut s = String::new();
-        s.push(BL);
+        let mut border = String::new();
+        border.push(BL);
         for _ in 0..(inner_w + 2) {
-            s.push(H);
+            border.push(H);
         }
-        s.push(BR);
-        s
+        border.push(BR);
+        border
     };
     chunks.push_styled(bottom, muted);
     chunks.push_plain("\n");
@@ -87,11 +90,12 @@ pub fn table(headers: &[String], rows: &[Vec<String>], theme: &Theme) -> TermChu
         .iter()
         .map(|h| UnicodeWidthStr::width(h.as_str()))
         .collect();
+
     for row in rows {
         for (i, cell) in row.iter().enumerate().take(col_count) {
-            let w = visible_width(cell);
-            if w > widths[i] {
-                widths[i] = w;
+            let cell_width = visible_width(cell);
+            if cell_width > widths[i] {
+                widths[i] = cell_width;
             }
         }
     }
@@ -105,16 +109,16 @@ pub fn table(headers: &[String], rows: &[Vec<String>], theme: &Theme) -> TermChu
     };
 
     let top = {
-        let mut s = String::new();
-        s.push(TL);
+        let mut border = String::new();
+        border.push(TL);
         for (i, w) in widths.iter().enumerate() {
-            s.push_str(&horizontal_run(*w));
+            border.push_str(&horizontal_run(*w));
             if i + 1 < widths.len() {
-                s.push(T_DOWN);
+                border.push(T_DOWN);
             }
         }
-        s.push(TR);
-        s
+        border.push(TR);
+        border
     };
     chunks.push_styled(top, muted.clone());
     chunks.push_plain("\n");
@@ -134,16 +138,16 @@ pub fn table(headers: &[String], rows: &[Vec<String>], theme: &Theme) -> TermChu
     chunks.push_plain("\n");
 
     let sep = {
-        let mut s = String::new();
-        s.push(T_RIGHT);
+        let mut border = String::new();
+        border.push(T_RIGHT);
         for (i, w) in widths.iter().enumerate() {
-            s.push_str(&horizontal_run(*w));
+            border.push_str(&horizontal_run(*w));
             if i + 1 < widths.len() {
-                s.push(CROSS);
+                border.push(CROSS);
             }
         }
-        s.push(T_LEFT);
-        s
+        border.push(T_LEFT);
+        border
     };
     chunks.push_styled(sep, muted.clone());
     chunks.push_plain("\n");
@@ -154,6 +158,7 @@ pub fn table(headers: &[String], rows: &[Vec<String>], theme: &Theme) -> TermChu
             let empty = String::new();
             let cell = row.get(i).unwrap_or(&empty);
             let cell_w = visible_width(cell);
+
             line.push(' ');
             line.push_str(cell);
             let pad = w.saturating_sub(cell_w);
@@ -163,21 +168,22 @@ pub fn table(headers: &[String], rows: &[Vec<String>], theme: &Theme) -> TermChu
             line.push(' ');
             line.push(V);
         }
+
         chunks.push_styled(line, StyleSpec::default());
         chunks.push_plain("\n");
     }
 
     let bottom = {
-        let mut s = String::new();
-        s.push(BL);
+        let mut border = String::new();
+        border.push(BL);
         for (i, w) in widths.iter().enumerate() {
-            s.push_str(&horizontal_run(*w));
+            border.push_str(&horizontal_run(*w));
             if i + 1 < widths.len() {
-                s.push(T_UP);
+                border.push(T_UP);
             }
         }
-        s.push(BR);
-        s
+        border.push(BR);
+        border
     };
     chunks.push_styled(bottom, muted);
     chunks.push_plain("\n");

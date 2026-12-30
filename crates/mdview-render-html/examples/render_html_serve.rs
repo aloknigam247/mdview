@@ -30,10 +30,12 @@ fn main() {
         if reader.read_line(&mut request_line).is_err() {
             continue;
         }
+
         let mut path = "/".to_string();
         if let Some(p) = request_line.split_whitespace().nth(1) {
             path = p.to_string();
         }
+
         let mut content_length: usize = 0;
         loop {
             let mut line = String::new();
@@ -47,39 +49,42 @@ fn main() {
                 content_length = v.trim().parse().unwrap_or(0);
             }
         }
+
         if content_length > 0 {
             let mut body = vec![0u8; content_length];
             let _ = reader.read_exact(&mut body);
         }
 
         let (status, content_type, body) = route(&path, &fixtures);
-        let resp = format!(
+        let headers = format!(
             "HTTP/1.1 {status}\r\nContent-Type: {content_type}\r\nContent-Length: {len}\r\nConnection: close\r\n\r\n",
             status = status,
             content_type = content_type,
             len = body.len(),
         );
-        let _ = stream.write_all(resp.as_bytes());
+
+        let _ = stream.write_all(headers.as_bytes());
         let _ = stream.write_all(&body);
         let _ = stream.flush();
     }
 }
 
 fn load_fixtures(dir: &std::path::Path) -> BTreeMap<String, String> {
-    let mut out = BTreeMap::new();
-    let Ok(rd) = fs::read_dir(dir) else {
-        return out;
+    let mut fixtures = BTreeMap::new();
+    let Ok(entries) = fs::read_dir(dir) else {
+        return fixtures;
     };
-    for entry in rd.flatten() {
+
+    for entry in entries.flatten() {
         let path = entry.path();
         if path.extension().map(|e| e == "md").unwrap_or(false) {
             let name = path.file_stem().unwrap().to_string_lossy().to_string();
             if let Ok(src) = fs::read_to_string(&path) {
-                out.insert(name, src);
+                fixtures.insert(name, src);
             }
         }
     }
-    out
+    fixtures
 }
 
 fn route(path: &str, fixtures: &BTreeMap<String, String>) -> (&'static str, &'static str, Vec<u8>) {

@@ -90,7 +90,8 @@ fn rgb_to_256(r: u8, g: u8, b: u8) -> u8 {
         }
         return 232 + ((r as u16 - 8) / 10) as u8;
     }
-    let q = |c: u8| -> u8 {
+
+    let cube_index = |c: u8| -> u8 {
         match c {
             0..=47 => 0,
             48..=114 => 1,
@@ -100,5 +101,6 @@ fn rgb_to_256(r: u8, g: u8, b: u8) -> u8 {
             _ => 5,
         }
     };
-    16 + 36 * q(r) + 6 * q(g) + q(b)
+
+    16 + 36 * cube_index(r) + 6 * cube_index(g) + cube_index(b)
 }

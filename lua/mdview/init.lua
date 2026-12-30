@@ -56,53 +56,58 @@ local function send_frame(payload)
   if not state.pipe or not state.connected then
     return false
   end
+
   local ok, bytes = pcall(msgpack.encode, payload)
   if not ok then
     vim.notify("mdview: encode failed: " .. tostring(bytes), vim.log.levels.ERROR)
     return false
   end
+
   local framed = u32_be(#bytes) .. bytes
   state.pipe:write(framed)
   return true
 end
 
 local function gather_highlights()
-  local out = {}
+  local highlights = {}
   if not vim.api.nvim_get_hl then
-    return out
+    return highlights
   end
+
   for _, name in ipairs(HL_GROUPS) do
-    local ok, hl = pcall(vim.api.nvim_get_hl, 0, { name = name, link = false })
-    if ok and hl and next(hl) ~= nil then
+    local ok, highlight = pcall(vim.api.nvim_get_hl, 0, { name = name, link = false })
+    if ok and highlight and next(highlight) ~= nil then
       local entry = {}
-      if hl.fg then
-        entry.fg = string.format("#%06x", hl.fg)
+      if highlight.fg then
+        entry.fg = string.format("#%06x", highlight.fg)
       end
-      if hl.bg then
-        entry.bg = string.format("#%06x", hl.bg)
+      if highlight.bg then
+        entry.bg = string.format("#%06x", highlight.bg)
       end
-      if hl.bold then
+      if highlight.bold then
         entry.bold = true
       end
-      if hl.italic then
+      if highlight.italic then
         entry.italic = true
       end
-      if hl.underline then
+      if highlight.underline then
         entry.underline = true
       end
-      out[name] = entry
+
+      highlights[name] = entry
     end
   end
-  return out
+
+  return highlights
 end
 
 local function version_table()
-  local v = vim.version and vim.version() or nil
-  if type(v) == "table" then
+  local version = vim.version and vim.version() or nil
+  if type(version) == "table" then
     return {
-      major = v.major or 0,
-      minor = v.minor or 0,
-      patch = v.patch or 0,
+      major = version.major or 0,
+      minor = version.minor or 0,
+      patch = version.patch or 0,
     }
   end
   return { major = 0, minor = 0, patch = 0 }
@@ -177,12 +182,14 @@ local function connect(path, attempts_left, on_done)
     end
     return
   end
+
   if not socket_exists(path) then
     vim.defer_fn(function()
       connect(path, attempts_left - 1, on_done)
     end, 50)
     return
   end
+
   local pipe = vim.loop.new_pipe(false)
   state.pipe = pipe
   pipe:connect(path, function(err)
@@ -194,10 +201,12 @@ local function connect(path, attempts_left, on_done)
       end)
       return
     end
+
     state.connected = true
     vim.schedule(function()
       send_theme(false)
       send_update()
+
       if on_done then
         on_done(true)
       end

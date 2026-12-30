@@ -42,24 +42,26 @@ $checks = @(
     @("winresource embed",           "winresource",                              "apps/mdview/build.rs")
 )
 
-$ok = 0; $fail = 0
+$passedCount = 0; $failedCount = 0
+
 foreach ($row in $checks) {
-    $label, $pattern, $rel = $row
-    $full = Join-Path $Root $rel
-    if (-not (Test-Path $full)) {
-        Write-Host ("  MISSING  {0,-30} (file not found: {1})" -f $label, $rel) -ForegroundColor Red
-        $fail++; continue
+    $label, $pattern, $relativePath = $row
+    $fullPath = Join-Path $Root $relativePath
+    if (-not (Test-Path $fullPath)) {
+        Write-Host ("  MISSING  {0,-30} (file not found: {1})" -f $label, $relativePath) -ForegroundColor Red
+        $failedCount++; continue
     }
-    $count = (Select-String -Path $full -Pattern $pattern -SimpleMatch -AllMatches | Measure-Object).Count
+
+    $count = (Select-String -Path $fullPath -Pattern $pattern -SimpleMatch -AllMatches | Measure-Object).Count
     if ($count -gt 0) {
-        Write-Host ("  OK ({0,3}) {1,-30} {2}" -f $count, $label, $rel) -ForegroundColor Green
-        $ok++
+        Write-Host ("  OK ({0,3}) {1,-30} {2}" -f $count, $label, $relativePath) -ForegroundColor Green
+        $passedCount++
     } else {
-        Write-Host ("  MISSING  {0,-30} {1}" -f $label, $rel) -ForegroundColor Red
-        $fail++
+        Write-Host ("  MISSING  {0,-30} {1}" -f $label, $relativePath) -ForegroundColor Red
+        $failedCount++
     }
 }
 
 Write-Host ""
-Write-Host ("Result: {0} present, {1} missing" -f $ok, $fail)
-if ($fail -gt 0) { exit 1 } else { exit 0 }
+Write-Host ("Result: {0} present, {1} missing" -f $passedCount, $failedCount)
+if ($failedCount -gt 0) { exit 1 } else { exit 0 }

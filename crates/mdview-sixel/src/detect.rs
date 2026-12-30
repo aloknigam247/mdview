@@ -24,9 +24,9 @@ pub fn probe() -> TerminalCaps {
         caps.height = h;
     }
 
-    if let Ok(v) = std::env::var("COLORTERM") {
-        let v = v.to_ascii_lowercase();
-        if v.contains("truecolor") || v.contains("24bit") {
+    if let Ok(color_term) = std::env::var("COLORTERM") {
+        let color_term = color_term.to_ascii_lowercase();
+        if color_term.contains("truecolor") || color_term.contains("24bit") {
             caps.truecolor = true;
         }
     }
@@ -45,9 +45,11 @@ fn detect_kitty() -> bool {
         return true;
     }
     match std::env::var("TERM") {
-        Ok(t) => {
-            let t = t.to_ascii_lowercase();
-            t.contains("kitty") || t.contains("ghostty") || t.contains("wezterm")
+        Ok(terminal) => {
+            let terminal = terminal.to_ascii_lowercase();
+            terminal.contains("kitty")
+                || terminal.contains("ghostty")
+                || terminal.contains("wezterm")
         }
         Err(_) => false,
     }
@@ -64,22 +66,24 @@ fn query_da1_sixel() -> std::io::Result<bool> {
     // the terminal never responds (e.g. redirected stdin, uncooperative tty).
     let (tx, rx) = mpsc::channel::<Vec<u8>>();
     thread::spawn(move || {
-        let mut buf = Vec::with_capacity(64);
+        let mut reply = Vec::with_capacity(64);
         let mut stdin = std::io::stdin();
         let mut byte = [0u8; 1];
+
         while stdin.read(&mut byte).map(|n| n > 0).unwrap_or(false) {
-            buf.push(byte[0]);
+            reply.push(byte[0]);
             if byte[0] == b'c' {
                 break;
             }
-            if buf.len() >= 64 {
+            if reply.len() >= 64 {
                 break;
             }
         }
-        let _ = tx.send(buf);
+
+        let _ = tx.send(reply);
     });
 
-    let buf = rx
+    let reply_bytes = rx
         .recv_timeout(Duration::from_millis(150))
         .unwrap_or_default();
 
@@ -87,8 +91,11 @@ fn query_da1_sixel() -> std::io::Result<bool> {
         let _ = crossterm::terminal::disable_raw_mode();
     }
 
-    let s = String::from_utf8_lossy(&buf);
-    Ok(s.contains(";4;") || s.contains(";4c") || s.contains("[?4;") || s.contains(";4,"))
+    let reply = String::from_utf8_lossy(&reply_bytes);
+    Ok(reply.contains(";4;")
+        || reply.contains(";4c")
+        || reply.contains("[?4;")
+        || reply.contains(";4,"))
 }
 
 #[cfg(test)]

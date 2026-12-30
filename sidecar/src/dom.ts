@@ -11,13 +11,13 @@ function installSvgShims(win: Record<string, unknown>): void {
   };
 
   const getTextContent = (node: unknown): string => {
-    const n = node as { textContent?: string | null };
-    return (n.textContent ?? "").toString();
+    const textNode = node as { textContent?: string | null };
+    return (textNode.textContent ?? "").toString();
   };
 
   const getFontSize = (node: unknown): number => {
-    const n = node as { getAttribute?: (k: string) => string | null };
-    const raw = n.getAttribute?.("font-size") ?? null;
+    const element = node as { getAttribute?: (k: string) => string | null };
+    const raw = element.getAttribute?.("font-size") ?? null;
     const parsed = raw ? parseFloat(raw) : NaN;
     return Number.isFinite(parsed) && parsed > 0 ? parsed : 12;
   };
@@ -25,18 +25,19 @@ function installSvgShims(win: Record<string, unknown>): void {
   proto.getBBox = function (): { x: number; y: number; width: number; height: number } {
     const self = this as { tagName?: string };
     const tag = (self.tagName ?? "").toLowerCase();
-    const txt = getTextContent(this);
-    const fs = getFontSize(this);
+    const text = getTextContent(this);
+    const fontSize = getFontSize(this);
+
     if (tag === "text" || tag === "tspan") {
-      return { x: 0, y: 0, width: approxTextWidth(txt, fs), height: fs * 1.2 };
+      return { x: 0, y: 0, width: approxTextWidth(text, fontSize), height: fontSize * 1.2 };
     }
     return { x: 0, y: 0, width: 10, height: 10 };
   };
 
   proto.getComputedTextLength = function (): number {
-    const txt = getTextContent(this);
-    const fs = getFontSize(this);
-    return approxTextWidth(txt, fs);
+    const text = getTextContent(this);
+    const fontSize = getFontSize(this);
+    return approxTextWidth(text, fontSize);
   };
 
   proto.getCTM = () => ({ a: 1, b: 0, c: 0, d: 1, e: 0, f: 0 });
@@ -141,35 +142,39 @@ export function getDom(): JSDOM {
     pretendToBeVisual: true,
     url: "http://localhost/",
   });
-  const g = globalThis as Record<string, unknown>;
+
+  const globals = globalThis as Record<string, unknown>;
   const win = cached.window as unknown as Record<string, unknown>;
   installSvgShims(win);
   installCanvasShim(win);
-  g.window = win;
-  g.document = win.document;
-  g.navigator = win.navigator;
-  g.HTMLElement = win.HTMLElement;
-  g.HTMLCanvasElement = win.HTMLCanvasElement;
-  g.Element = win.Element;
-  g.Node = win.Node;
-  g.DOMParser = win.DOMParser;
-  g.XMLSerializer = win.XMLSerializer;
-  g.SVGElement = win.SVGElement;
-  g.getComputedStyle = win.getComputedStyle;
-  const w = globalThis as Record<string, unknown>;
-  if (!w.requestAnimationFrame) {
-    w.requestAnimationFrame = (cb: (t: number) => void) => {
+
+  globals.window = win;
+  globals.document = win.document;
+  globals.navigator = win.navigator;
+  globals.HTMLElement = win.HTMLElement;
+  globals.HTMLCanvasElement = win.HTMLCanvasElement;
+  globals.Element = win.Element;
+  globals.Node = win.Node;
+  globals.DOMParser = win.DOMParser;
+  globals.XMLSerializer = win.XMLSerializer;
+  globals.SVGElement = win.SVGElement;
+  globals.getComputedStyle = win.getComputedStyle;
+
+  if (!globals.requestAnimationFrame) {
+    globals.requestAnimationFrame = (cb: (t: number) => void) => {
       return setTimeout(() => cb(Date.now()), 0) as unknown as number;
     };
-    w.cancelAnimationFrame = (id: number) => clearTimeout(id as unknown as NodeJS.Timeout);
+    globals.cancelAnimationFrame = (id: number) => clearTimeout(id as unknown as NodeJS.Timeout);
   }
+
   const ensureObjUrl = (obj: unknown) => {
-    const U = obj as { createObjectURL?: unknown; revokeObjectURL?: unknown } | undefined;
-    if (!U) return;
-    if (typeof U.createObjectURL !== "function") U.createObjectURL = () => "blob:mdview";
-    if (typeof U.revokeObjectURL !== "function") U.revokeObjectURL = () => {};
+    const urlApi = obj as { createObjectURL?: unknown; revokeObjectURL?: unknown } | undefined;
+    if (!urlApi) return;
+    if (typeof urlApi.createObjectURL !== "function") urlApi.createObjectURL = () => "blob:mdview";
+    if (typeof urlApi.revokeObjectURL !== "function") urlApi.revokeObjectURL = () => {};
   };
-  ensureObjUrl(w.URL);
+
+  ensureObjUrl(globals.URL);
   ensureObjUrl((win as { URL?: unknown }).URL);
   return cached;
 }

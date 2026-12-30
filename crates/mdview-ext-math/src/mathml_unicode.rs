@@ -40,9 +40,9 @@ impl<'a> Parser<'a> {
     }
 
     fn bump(&mut self) -> Option<u8> {
-        let b = self.peek()?;
+        let byte = self.peek()?;
         self.pos += 1;
-        Some(b)
+        Some(byte)
     }
 
     fn skip_ws(&mut self) {
@@ -150,9 +150,10 @@ impl<'a> Parser<'a> {
             if self.peek() == Some(b'=') {
                 self.bump();
                 self.skip_ws();
-                let q = self.peek();
-                if q == Some(b'"') || q == Some(b'\'') {
-                    let quote = q.unwrap();
+
+                let next_byte = self.peek();
+                if next_byte == Some(b'"') || next_byte == Some(b'\'') {
+                    let quote = next_byte.unwrap();
                     self.bump();
                     while let Some(b) = self.peek() {
                         self.bump();
@@ -227,47 +228,48 @@ fn render(elem: &Element) -> String {
 }
 
 fn render_node(elem: &Element) -> String {
-    let local = elem.name.rsplit(':').next().unwrap_or(&elem.name);
-    match local {
+    let tag_name = elem.name.rsplit(':').next().unwrap_or(&elem.name);
+
+    match tag_name {
         "math" | "mrow" | "mstyle" | "semantics" | "mpadded" | "mphantom" => render_children(elem),
         "mi" | "mn" | "mo" | "mtext" => collect_text(elem),
         "mspace" => " ".to_string(),
         "msup" => {
-            let kids = render_children_separate(elem);
-            if kids.len() >= 2 {
-                format!("{}{}", kids[0], to_superscript(&kids[1]))
+            let children = render_children_separate(elem);
+            if children.len() >= 2 {
+                format!("{}{}", children[0], to_superscript(&children[1]))
             } else {
-                kids.join("")
+                children.join("")
             }
         }
         "msub" => {
-            let kids = render_children_separate(elem);
-            if kids.len() >= 2 {
-                format!("{}{}", kids[0], to_subscript(&kids[1]))
+            let children = render_children_separate(elem);
+            if children.len() >= 2 {
+                format!("{}{}", children[0], to_subscript(&children[1]))
             } else {
-                kids.join("")
+                children.join("")
             }
         }
         "msubsup" => {
-            let kids = render_children_separate(elem);
-            if kids.len() >= 3 {
+            let children = render_children_separate(elem);
+            if children.len() >= 3 {
                 format!(
                     "{}{}{}",
-                    kids[0],
-                    to_subscript(&kids[1]),
-                    to_superscript(&kids[2])
+                    children[0],
+                    to_subscript(&children[1]),
+                    to_superscript(&children[2])
                 )
             } else {
-                kids.join("")
+                children.join("")
             }
         }
         "munder" | "mover" | "munderover" => render_children_separate(elem).join(""),
         "mfrac" => {
-            let kids = render_children_separate(elem);
-            if kids.len() >= 2 {
-                format!("({})/({})", kids[0], kids[1])
+            let children = render_children_separate(elem);
+            if children.len() >= 2 {
+                format!("({})/({})", children[0], children[1])
             } else {
-                kids.join("")
+                children.join("")
             }
         }
         "msqrt" => {
@@ -275,11 +277,11 @@ fn render_node(elem: &Element) -> String {
             format!("√({})", inner)
         }
         "mroot" => {
-            let kids = render_children_separate(elem);
-            if kids.len() >= 2 {
-                format!("{}√({})", to_superscript(&kids[1]), kids[0])
+            let children = render_children_separate(elem);
+            if children.len() >= 2 {
+                format!("{}√({})", to_superscript(&children[1]), children[0])
             } else {
-                kids.join("")
+                children.join("")
             }
         }
         "mfenced" => {

@@ -21,21 +21,23 @@ fn write_config(dir: &std::path::Path, body: &str) -> std::path::PathBuf {
 
 async fn run_with_config(body: &str) -> (std::process::Output, std::path::PathBuf) {
     let bin = env!("CARGO_BIN_EXE_mdview");
-    let tmp = tempfile::tempdir().expect("tempdir");
-    let cfg_path = write_config(tmp.path(), body);
+    let config_directory = tempfile::tempdir().expect("tempdir");
+    let cfg_path = write_config(config_directory.path(), body);
     let fixture = std::env::current_dir()
         .unwrap()
         .join("../../fixtures/gfm.md");
+
     let mut command = Command::new(bin);
     command
         .arg(&fixture)
-        .env("XDG_CONFIG_HOME", tmp.path())
-        .env("HOME", tmp.path())
-        .env("USERPROFILE", tmp.path())
+        .env("XDG_CONFIG_HOME", config_directory.path())
+        .env("HOME", config_directory.path())
+        .env("USERPROFILE", config_directory.path())
         // Belt-and-braces: even if the child somehow tries to fork, this
         // env flag keeps it in-process so the parent exit status reflects
         // what main.rs decided. (preflight_config runs before daemonize.)
         .env("MDVIEW_NO_DAEMONIZE", "1");
+
     let (out, _) = support::run(command, Duration::from_secs(10))
         .await
         .expect("run mdview within its deadline");
@@ -53,6 +55,7 @@ async fn malformed_toml_hard_fails_with_line_and_message_on_stderr() {
         "expected non-zero exit; got {:?}",
         out.status
     );
+
     let stderr = String::from_utf8_lossy(&out.stderr);
     let path_str = cfg_path.display().to_string();
     assert!(

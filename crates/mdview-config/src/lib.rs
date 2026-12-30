@@ -256,6 +256,7 @@ impl Config {
                     continue;
                 }
             };
+
             let key_str = match value.as_str() {
                 Some(s) => s,
                 None => {
@@ -268,6 +269,7 @@ impl Config {
                     continue;
                 }
             };
+
             if key_str.is_empty() {
                 errors.push(ConfigError::keymap(
                     &action_name,
@@ -524,6 +526,7 @@ fn list_actions() -> String {
 fn find_error_line(src: &str, err: &ConfigError) -> Option<usize> {
     let (section, key) = parse_section_key(err)?;
     let mut current_section: Option<String> = None;
+
     for (idx, line) in src.lines().enumerate() {
         let trimmed = line.trim_start();
         if let Some(rest) = trimmed.strip_prefix('[') {
@@ -532,18 +535,20 @@ fn find_error_line(src: &str, err: &ConfigError) -> Option<usize> {
                 continue;
             }
         }
+
         if current_section.as_deref() != Some(section) {
             continue;
         }
         if trimmed.starts_with('#') {
             continue;
         }
-        let eq = match trimmed.find('=') {
+
+        let equals_index = match trimmed.find('=') {
             Some(i) => i,
             None => continue,
         };
-        let lhs = trimmed[..eq].trim().trim_matches('"');
-        if lhs == key {
+        let field_name = trimmed[..equals_index].trim().trim_matches('"');
+        if field_name == key {
             return Some(idx + 1);
         }
     }
@@ -551,18 +556,19 @@ fn find_error_line(src: &str, err: &ConfigError) -> Option<usize> {
 }
 
 fn parse_section_key(err: &ConfigError) -> Option<(&'static str, String)> {
-    let k = err.key.as_deref()?;
-    if let Some(rest) = k.strip_prefix("keymap[") {
+    let error_key = err.key.as_deref()?;
+    if let Some(rest) = error_key.strip_prefix("keymap[") {
         let action = rest.strip_suffix(']').unwrap_or(rest);
         return Some(("keymap", action.to_string()));
     }
+
     for (prefix, name) in [
         ("[code] ", "code"),
         ("[codemap] ", "codemap"),
         ("[theme] ", "theme"),
         ("[toc] ", "toc"),
     ] {
-        if let Some(field) = k.strip_prefix(prefix) {
+        if let Some(field) = error_key.strip_prefix(prefix) {
             if field.is_empty() {
                 return None;
             }
@@ -617,15 +623,15 @@ fn binding_error_message(e: &keymap::KeyParseError) -> String {
 }
 
 fn looks_like_modifier(tok: &str) -> bool {
-    let l = tok.to_ascii_lowercase();
+    let normalized = tok.to_ascii_lowercase();
     matches!(
-        l.as_str(),
+        normalized.as_str(),
         "ctr" | "ctrr" | "ctrll" | "control" | "ctl" | "shft" | "shit" | "shf" | "alti" | "alts"
-    ) || (l.len() <= 6
-        && (l.starts_with("ctr")
-            || l.starts_with("sh")
-            || l.starts_with("al")
-            || l.starts_with("su")))
+    ) || (normalized.len() <= 6
+        && (normalized.starts_with("ctr")
+            || normalized.starts_with("sh")
+            || normalized.starts_with("al")
+            || normalized.starts_with("su")))
 }
 
 /// The default template written on first run. All bindings are commented out

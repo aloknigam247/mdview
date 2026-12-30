@@ -141,19 +141,21 @@ where
     R: AsyncRead + Unpin + Send + 'static,
 {
     loop {
-        let msg = match read_frame(&mut reader).await {
+        let message = match read_frame(&mut reader).await {
             Ok(m) => m,
             Err(_) => {
                 let _ = tx.send(Event::Close).await;
                 return Ok(());
             }
         };
-        let events = handle_message(msg, &cache_dir).await;
-        for ev in events {
-            let is_close = matches!(ev, Event::Close);
-            if tx.send(ev).await.is_err() {
+
+        let events = handle_message(message, &cache_dir).await;
+        for event in events {
+            let is_close = matches!(event, Event::Close);
+            if tx.send(event).await.is_err() {
                 return Ok(());
             }
+
             if is_close {
                 return Ok(());
             }
@@ -171,17 +173,19 @@ async fn handle_message(msg: Message, cache_dir: &Path) -> Vec<Event> {
             hl,
             force,
         } => {
-            let mut out = vec![Event::Theme {
+            let mut events = vec![Event::Theme {
                 colorscheme: colorscheme.clone(),
                 version: version.clone(),
                 hl: hl.clone(),
                 force,
             }];
+
             if let Ok(theme) = resolve_theme_in(cache_dir, &colorscheme, &version, &hl, force).await
             {
-                out.push(Event::ThemeReady(theme));
+                events.push(Event::ThemeReady(theme));
             }
-            out
+
+            events
         }
     }
 }
@@ -193,6 +197,7 @@ where
     let mut len_buf = [0u8; 4];
     reader.read_exact(&mut len_buf).await?;
     let len = u32::from_be_bytes(len_buf);
+
     if len > MAX_FRAME_BYTES {
         return Err(ProtocolError::FrameTooLarge(len));
     }

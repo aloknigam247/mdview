@@ -80,32 +80,35 @@ mod tests {
 
     #[test]
     fn register_and_iterate() {
-        let mut r = Registry::new();
-        r.register(Box::new(Counting {
+        let mut registry = Registry::new();
+        registry.register(Box::new(Counting {
             pre: Arc::new(AtomicUsize::new(0)),
             xf: Arc::new(AtomicUsize::new(0)),
         }));
-        assert_eq!(r.extensions().len(), 1);
-        assert_eq!(r.html_renderers().count(), 1);
-        assert_eq!(r.terminal_renderers().count(), 1);
+
+        assert_eq!(registry.extensions().len(), 1);
+        assert_eq!(registry.html_renderers().count(), 1);
+        assert_eq!(registry.terminal_renderers().count(), 1);
     }
 
     #[test]
     fn pre_parse_runs_for_every_extension() {
-        let pre = Arc::new(AtomicUsize::new(0));
-        let xf = Arc::new(AtomicUsize::new(0));
-        let mut r = Registry::new();
-        r.register(Box::new(Counting {
-            pre: pre.clone(),
-            xf: xf.clone(),
+        let pre_parse_count = Arc::new(AtomicUsize::new(0));
+        let transform_count = Arc::new(AtomicUsize::new(0));
+        let mut registry = Registry::new();
+        registry.register(Box::new(Counting {
+            pre: pre_parse_count.clone(),
+            xf: transform_count.clone(),
         }));
-        r.register(Box::new(Counting {
-            pre: pre.clone(),
-            xf: xf.clone(),
+        registry.register(Box::new(Counting {
+            pre: pre_parse_count.clone(),
+            xf: transform_count.clone(),
         }));
+
         let mut src = String::from("# hi");
-        r.apply_pre_parse(&mut src);
-        assert_eq!(pre.load(Ordering::SeqCst), 2);
+        registry.apply_pre_parse(&mut src);
+
+        assert_eq!(pre_parse_count.load(Ordering::SeqCst), 2);
         assert!(src.contains("pp"));
     }
 }

@@ -16,13 +16,8 @@ pub(crate) fn lines(input: &str) -> Result<Vec<Line<'static>>, PagerError> {
             ElementKind::Text => {
                 for part in text.split_inclusive('\n') {
                     let content = part.strip_suffix('\n').unwrap_or(part);
-                    if !content.is_empty() {
-                        if let Some(last) = spans.last_mut().filter(|span| span.style == style) {
-                            last.content.to_mut().push_str(content);
-                        } else {
-                            spans.push(Span::styled(content.to_owned(), style));
-                        }
-                    }
+                    append_styled_text(&mut spans, content, style);
+
                     if part.ends_with('\n') {
                         lines.push(Line::from(std::mem::take(&mut spans)));
                     }
@@ -31,10 +26,23 @@ pub(crate) fn lines(input: &str) -> Result<Vec<Line<'static>>, PagerError> {
             _ => {}
         }
     }
+
     if !spans.is_empty() {
         lines.push(Line::from(spans));
     }
     Ok(lines)
+}
+
+fn append_styled_text(spans: &mut Vec<Span<'static>>, content: &str, style: Style) {
+    if content.is_empty() {
+        return;
+    }
+
+    if let Some(previous) = spans.last_mut().filter(|span| span.style == style) {
+        previous.content.to_mut().push_str(content);
+    } else {
+        spans.push(Span::styled(content.to_owned(), style));
+    }
 }
 
 fn ansi_color(color: AnsiColor, sequence: &str) -> Result<Color, PagerError> {

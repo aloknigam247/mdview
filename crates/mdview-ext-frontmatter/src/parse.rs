@@ -50,17 +50,19 @@ fn strip_prefix_with_newline<'a>(src: &'a str, marker: &str) -> Option<&'a str> 
 }
 
 fn find_closing(src: &str) -> Option<(&str, &str)> {
-    let mut idx = 0usize;
+    let mut line_start = 0usize;
+
     for line in src.split_inclusive('\n') {
         let stripped = line.trim_end_matches('\n').trim_end_matches('\r');
         if stripped == "---" {
-            let yaml = &src[..idx];
-            let after_start = idx + line.len();
-            let after = &src[after_start..];
-            return Some((yaml, after));
+            let yaml = &src[..line_start];
+            let body_start = line_start + line.len();
+            let body = &src[body_start..];
+            return Some((yaml, body));
         }
-        idx += line.len();
+        line_start += line.len();
     }
+
     None
 }
 
@@ -84,24 +86,26 @@ fn yaml_to_json(v: serde_yaml_ng::Value) -> Result<Value, String> {
         }
         Y::String(s) => Value::String(s),
         Y::Sequence(seq) => {
-            let mut out = Vec::with_capacity(seq.len());
+            let mut items = Vec::with_capacity(seq.len());
             for item in seq {
-                out.push(yaml_to_json(item)?);
+                items.push(yaml_to_json(item)?);
             }
-            Value::Array(out)
+            Value::Array(items)
         }
         Y::Mapping(map) => {
-            let mut out = serde_json::Map::new();
-            for (k, val) in map {
-                let key = match k {
+            let mut fields = serde_json::Map::new();
+
+            for (yaml_key, yaml_value) in map {
+                let key = match yaml_key {
                     Y::String(s) => s,
                     Y::Number(n) => n.to_string(),
                     Y::Bool(b) => b.to_string(),
                     _ => continue,
                 };
-                out.insert(key, yaml_to_json(val)?);
+
+                fields.insert(key, yaml_to_json(yaml_value)?);
             }
-            Value::Object(out)
+            Value::Object(fields)
         }
         Y::Tagged(t) => yaml_to_json(t.value)?,
     })

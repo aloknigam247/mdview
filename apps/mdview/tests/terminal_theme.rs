@@ -31,14 +31,17 @@ async fn render_with_config(config: &str) -> String {
     std::fs::create_dir_all(&config_dir).unwrap();
     std::fs::write(config_dir.join("config.toml"), config).unwrap();
     std::fs::write(&fixture, source).unwrap();
+
     let mut command = Command::new(env!("CARGO_BIN_EXE_mdview"));
     command
         .args(["--terminal", "--no-pager"])
         .arg(&fixture)
         .env("XDG_CONFIG_HOME", directory.path());
+
     let (output, _) = support::run(command, Duration::from_secs(10))
         .await
         .unwrap();
+
     assert!(
         output.status.success(),
         "render failed: {}",
@@ -54,6 +57,7 @@ async fn terminal_quotes_auto_reuses_existing_resolution() {
     } else {
         DARK_BACKGROUND
     };
+
     let output = render_with_config("[theme]\nmode = \"auto\"\n").await;
     assert_quote(&output, background);
 }

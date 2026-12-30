@@ -103,15 +103,17 @@ local function encode_number(n)
   if n == math.floor(n) and n >= -9.2233720368548e18 and n <= 9.2233720368548e18 then
     return encode_int(n)
   end
+
   local sign = 0
   if n < 0 then
     sign = 1
     n = -n
   end
-  local mant, expo
+
+  local mantissa, exponent
   if n == 0 then
-    mant = 0
-    expo = 0
+    mantissa = 0
+    exponent = 0
   elseif n ~= n then
     return "\xcb\x7f\xf8\x00\x00\x00\x00\x00\x00"
   elseif n == math.huge then
@@ -121,19 +123,20 @@ local function encode_number(n)
       return "\xcb\x7f\xf0\x00\x00\x00\x00\x00\x00"
     end
   else
-    mant, expo = math.frexp(n)
-    expo = expo + 1022
-    mant = (mant * 2 - 1) * 4503599627370496
+    mantissa, exponent = math.frexp(n)
+    exponent = exponent + 1022
+    mantissa = (mantissa * 2 - 1) * 4503599627370496
   end
-  local b0 = bor(lshift(sign, 7), rshift(expo, 4))
-  local b1 = bor(band(lshift(expo, 4), 0xf0), band(math.floor(mant / 281474976710656), 0x0f))
-  local mi = math.floor(mant)
-  local b2 = band(math.floor(mi / 1099511627776), 0xff)
-  local b3 = band(math.floor(mi / 4294967296), 0xff)
-  local b4 = band(math.floor(mi / 16777216), 0xff)
-  local b5 = band(math.floor(mi / 65536), 0xff)
-  local b6 = band(math.floor(mi / 256), 0xff)
-  local b7 = band(mi, 0xff)
+
+  local b0 = bor(lshift(sign, 7), rshift(exponent, 4))
+  local b1 = bor(band(lshift(exponent, 4), 0xf0), band(math.floor(mantissa / 281474976710656), 0x0f))
+  local mantissa_bits = math.floor(mantissa)
+  local b2 = band(math.floor(mantissa_bits / 1099511627776), 0xff)
+  local b3 = band(math.floor(mantissa_bits / 4294967296), 0xff)
+  local b4 = band(math.floor(mantissa_bits / 16777216), 0xff)
+  local b5 = band(math.floor(mantissa_bits / 65536), 0xff)
+  local b6 = band(math.floor(mantissa_bits / 256), 0xff)
+  local b7 = band(mantissa_bits, 0xff)
   return "\xcb" .. string.char(b0, b1, b2, b3, b4, b5, b6, b7)
 end
 
@@ -274,102 +277,103 @@ local function read_i32(s, i)
 end
 
 decode_value = function(s, i)
-  local b = s:byte(i)
+  local type_byte = s:byte(i)
   i = i + 1
-  if b <= 0x7f then
-    return b, i
-  elseif b >= 0xe0 then
-    return b - 256, i
-  elseif b >= 0xa0 and b <= 0xbf then
-    local n = b - 0xa0
-    return s:sub(i, i + n - 1), i + n
-  elseif b >= 0x90 and b <= 0x9f then
-    local n = b - 0x90
-    local arr = {}
-    for k = 1, n do
-      arr[k], i = decode_value(s, i)
+
+  if type_byte <= 0x7f then
+    return type_byte, i
+  elseif type_byte >= 0xe0 then
+    return type_byte - 256, i
+  elseif type_byte >= 0xa0 and type_byte <= 0xbf then
+    local length = type_byte - 0xa0
+    return s:sub(i, i + length - 1), i + length
+  elseif type_byte >= 0x90 and type_byte <= 0x9f then
+    local count = type_byte - 0x90
+    local items = {}
+    for k = 1, count do
+      items[k], i = decode_value(s, i)
     end
-    return arr, i
-  elseif b >= 0x80 and b <= 0x8f then
-    local n = b - 0x80
-    local m = {}
-    for _ = 1, n do
-      local k, v
-      k, i = decode_value(s, i)
-      v, i = decode_value(s, i)
-      m[k] = v
+    return items, i
+  elseif type_byte >= 0x80 and type_byte <= 0x8f then
+    local count = type_byte - 0x80
+    local entries = {}
+    for _ = 1, count do
+      local key, value
+      key, i = decode_value(s, i)
+      value, i = decode_value(s, i)
+      entries[key] = value
     end
-    return m, i
-  elseif b == 0xc0 then
+    return entries, i
+  elseif type_byte == 0xc0 then
     return nil, i
-  elseif b == 0xc2 then
+  elseif type_byte == 0xc2 then
     return false, i
-  elseif b == 0xc3 then
+  elseif type_byte == 0xc3 then
     return true, i
-  elseif b == 0xcc then
+  elseif type_byte == 0xcc then
     return read_u8(s, i)
-  elseif b == 0xcd then
+  elseif type_byte == 0xcd then
     return read_u16(s, i)
-  elseif b == 0xce then
+  elseif type_byte == 0xce then
     return read_u32(s, i)
-  elseif b == 0xd0 then
+  elseif type_byte == 0xd0 then
     return read_i8(s, i)
-  elseif b == 0xd1 then
+  elseif type_byte == 0xd1 then
     return read_i16(s, i)
-  elseif b == 0xd2 then
+  elseif type_byte == 0xd2 then
     return read_i32(s, i)
-  elseif b == 0xd9 then
-    local n
-    n, i = read_u8(s, i)
-    return s:sub(i, i + n - 1), i + n
-  elseif b == 0xda then
-    local n
-    n, i = read_u16(s, i)
-    return s:sub(i, i + n - 1), i + n
-  elseif b == 0xdb then
-    local n
-    n, i = read_u32(s, i)
-    return s:sub(i, i + n - 1), i + n
-  elseif b == 0xdc then
-    local n
-    n, i = read_u16(s, i)
-    local arr = {}
-    for k = 1, n do
-      arr[k], i = decode_value(s, i)
+  elseif type_byte == 0xd9 then
+    local length
+    length, i = read_u8(s, i)
+    return s:sub(i, i + length - 1), i + length
+  elseif type_byte == 0xda then
+    local length
+    length, i = read_u16(s, i)
+    return s:sub(i, i + length - 1), i + length
+  elseif type_byte == 0xdb then
+    local length
+    length, i = read_u32(s, i)
+    return s:sub(i, i + length - 1), i + length
+  elseif type_byte == 0xdc then
+    local count
+    count, i = read_u16(s, i)
+    local items = {}
+    for k = 1, count do
+      items[k], i = decode_value(s, i)
     end
-    return arr, i
-  elseif b == 0xdd then
-    local n
-    n, i = read_u32(s, i)
-    local arr = {}
-    for k = 1, n do
-      arr[k], i = decode_value(s, i)
+    return items, i
+  elseif type_byte == 0xdd then
+    local count
+    count, i = read_u32(s, i)
+    local items = {}
+    for k = 1, count do
+      items[k], i = decode_value(s, i)
     end
-    return arr, i
-  elseif b == 0xde then
-    local n
-    n, i = read_u16(s, i)
-    local m = {}
-    for _ = 1, n do
-      local k, v
-      k, i = decode_value(s, i)
-      v, i = decode_value(s, i)
-      m[k] = v
+    return items, i
+  elseif type_byte == 0xde then
+    local count
+    count, i = read_u16(s, i)
+    local entries = {}
+    for _ = 1, count do
+      local key, value
+      key, i = decode_value(s, i)
+      value, i = decode_value(s, i)
+      entries[key] = value
     end
-    return m, i
-  elseif b == 0xdf then
-    local n
-    n, i = read_u32(s, i)
-    local m = {}
-    for _ = 1, n do
-      local k, v
-      k, i = decode_value(s, i)
-      v, i = decode_value(s, i)
-      m[k] = v
+    return entries, i
+  elseif type_byte == 0xdf then
+    local count
+    count, i = read_u32(s, i)
+    local entries = {}
+    for _ = 1, count do
+      local key, value
+      key, i = decode_value(s, i)
+      value, i = decode_value(s, i)
+      entries[key] = value
     end
-    return m, i
+    return entries, i
   else
-    error(string.format("mdview.msgpack: unsupported type byte 0x%02x", b))
+    error(string.format("mdview.msgpack: unsupported type byte 0x%02x", type_byte))
   end
 end
 

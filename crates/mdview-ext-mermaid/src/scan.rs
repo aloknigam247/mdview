@@ -5,13 +5,15 @@
 
 /// Extracts the body of every ` ```mermaid ` fenced code block in `src`.
 pub fn mermaid_blocks(src: &str) -> Vec<String> {
-    let mut out = Vec::new();
+    let mut blocks = Vec::new();
     let mut lines = src.lines();
+
     while let Some(line) = lines.next() {
         let trimmed = line.trim_start();
         let Some(rest) = trimmed.strip_prefix("```") else {
             continue;
         };
+
         let info = rest.trim();
         let is_mermaid = info
             .split_whitespace()
@@ -21,6 +23,7 @@ pub fn mermaid_blocks(src: &str) -> Vec<String> {
         if !is_mermaid {
             continue;
         }
+
         let mut body = String::new();
         for inner in lines.by_ref() {
             if inner.trim_start().starts_with("```") {
@@ -29,9 +32,10 @@ pub fn mermaid_blocks(src: &str) -> Vec<String> {
             body.push_str(inner);
             body.push('\n');
         }
-        out.push(body);
+        blocks.push(body);
     }
-    out
+
+    blocks
 }
 
 #[cfg(test)]

@@ -68,19 +68,21 @@ fn render_node<'a>(
             out.push_plain("\n");
         }
         NodeValue::List(list) => {
-            let mut idx: u32 = list.start as u32;
+            let mut item_number: u32 = list.start as u32;
             let marker_style = ctx.theme.style("muted");
+
             for child in node.children() {
                 let marker = match list.list_type {
                     ListType::Bullet => "• ".to_string(),
                     ListType::Ordered => {
-                        let m = format!("{}. ", idx);
-                        idx += 1;
-                        m
+                        let numbered_marker = format!("{}. ", item_number);
+                        item_number += 1;
+                        numbered_marker
                     }
                 };
                 render_list_item(child, ctx, registry, out, &marker, &marker_style, depth);
             }
+
             if depth == 0 {
                 out.push_plain("\n");
             }
@@ -201,23 +203,26 @@ fn render_node<'a>(
 fn render_inline<'a>(parent: &'a AstNode<'a>, ctx: &RenderCtx, registry: &Registry) -> TermChunks {
     let mut out = TermChunks::new();
     let children: Vec<&'a AstNode<'a>> = parent.children().collect();
-    let mut i = 0;
-    while i < children.len() {
-        let child = children[i];
-        if let Some((tag, end)) = match_sub_sup_run(&children, i) {
-            let inner = collect_text(&children[i + 1..end]);
+    let mut child_index = 0;
+
+    while child_index < children.len() {
+        let child = children[child_index];
+        if let Some((tag, end)) = match_sub_sup_run(&children, child_index) {
+            let inner = collect_text(&children[child_index + 1..end]);
             let mapped = match tag {
                 inline_html::HtmlTag::SubOpen => inline_html::unicode_sub(&inner),
                 inline_html::HtmlTag::SupOpen => inline_html::unicode_sup(&inner),
                 _ => inner,
             };
             out.push_plain(mapped);
-            i = end + 1;
+            child_index = end + 1;
             continue;
         }
+
         render_node(child, ctx, registry, &mut out, 0);
-        i += 1;
+        child_index += 1;
     }
+
     out
 }
 
@@ -256,15 +261,15 @@ fn match_sub_sup_run<'a>(
 }
 
 fn collect_text<'a>(nodes: &[&'a AstNode<'a>]) -> String {
-    let mut s = String::new();
-    for n in nodes {
-        match &n.data.borrow().value {
-            NodeValue::Text(t) => s.push_str(t),
-            NodeValue::Code(c) => s.push_str(&c.literal),
+    let mut text = String::new();
+    for node in nodes {
+        match &node.data.borrow().value {
+            NodeValue::Text(t) => text.push_str(t),
+            NodeValue::Code(c) => text.push_str(&c.literal),
             _ => {}
         }
     }
-    s
+    text
 }
 
 fn render_list_item<'a>(
@@ -281,12 +286,12 @@ fn render_list_item<'a>(
     }
 
     if let NodeValue::TaskItem(state) = &item.data.borrow().value {
-        let m = if state.is_some() {
+        let task_marker = if state.is_some() {
             "\u{F05E1} "
         } else {
             "\u{F0130} "
         };
-        out.push_styled(m.to_string(), ctx.theme.style("accent"));
+        out.push_styled(task_marker.to_string(), ctx.theme.style("accent"));
     } else {
         out.push_styled(marker.to_string(), marker_style.clone());
     }
@@ -368,11 +373,11 @@ fn render_image<'a>(node: &'a AstNode<'a>, url: &str, ctx: &RenderCtx, out: &mut
 }
 
 fn effective_width(ctx: &RenderCtx) -> usize {
-    let w = ctx.terminal_caps.map(|c| c.width as usize).unwrap_or(100);
-    if w == 0 {
+    let width = ctx.terminal_caps.map(|c| c.width as usize).unwrap_or(100);
+    if width == 0 {
         100
     } else {
-        w
+        width
     }
 }
 

@@ -115,6 +115,7 @@ pub async fn run_tauri_child(cli: &Cli) -> Result<()> {
         .and_then(|s| s.to_str())
         .unwrap_or("mdview")
         .to_string();
+
     let loaded = mdview_config::Config::load_full();
     let config = loaded.config;
     let source_dir = file.parent();
@@ -130,6 +131,7 @@ pub async fn run_tauri_child(cli: &Cli) -> Result<()> {
         &config.code,
     )?;
     crate::profile::log(&format!("html_rendered ({}B)", html.len()));
+
     let srv = crate::server::serve_html(html).await?;
     let port = srv.port;
     eprintln!("mdview: serving on http://127.0.0.1:{port}");
@@ -300,6 +302,7 @@ fn run_gui_event_loop(
     let proxy = event_loop.create_proxy();
     let light_name = config.theme.light.clone();
     let dark_name = config.theme.dark.clone();
+
     let webview = WebViewBuilder::new()
         .with_url(url)
         .with_background_color(bg_rgba)
@@ -309,6 +312,7 @@ fn run_gui_event_loop(
                 .map(|s| s.into_owned())
                 .unwrap_or_else(|_| path_part.to_string());
             let path = std::path::PathBuf::from(decoded);
+
             match std::fs::read(&path) {
                 Ok(bytes) => wry::http::Response::builder()
                     .status(200)
@@ -324,7 +328,8 @@ fn run_gui_event_loop(
                 crate::profile::log(event);
                 return;
             }
-            let evt = match body {
+
+            let window_event = match body {
                 "theme-light" => Some(MdvUserEvent::ThemeChanged(light_name.clone())),
                 "theme-dark" => Some(MdvUserEvent::ThemeChanged(dark_name.clone())),
                 "quit" => Some(MdvUserEvent::Quit),
@@ -333,8 +338,9 @@ fn run_gui_event_loop(
                     .strip_prefix("open-link ")
                     .map(|u| MdvUserEvent::OpenLink(u.to_string())),
             };
-            if let Some(evt) = evt {
-                if let Err(e) = proxy.send_event(evt) {
+
+            if let Some(window_event) = window_event {
+                if let Err(e) = proxy.send_event(window_event) {
                     tracing::debug!("send_event failed: {e}");
                 }
             }
@@ -528,13 +534,14 @@ fn apply_dwm_theme(window: &tao::window::Window, theme: &mdview_theme::Theme) {
 // accept.
 #[cfg(feature = "gui")]
 fn parse_hex_to_rgba(hex: &str) -> Option<(u8, u8, u8, u8)> {
-    let s = hex.strip_prefix('#').unwrap_or(hex);
-    if s.len() != 6 {
+    let digits = hex.strip_prefix('#').unwrap_or(hex);
+    if digits.len() != 6 {
         return None;
     }
-    let r = u8::from_str_radix(&s[0..2], 16).ok()?;
-    let g = u8::from_str_radix(&s[2..4], 16).ok()?;
-    let b = u8::from_str_radix(&s[4..6], 16).ok()?;
+
+    let r = u8::from_str_radix(&digits[0..2], 16).ok()?;
+    let g = u8::from_str_radix(&digits[2..4], 16).ok()?;
+    let b = u8::from_str_radix(&digits[4..6], 16).ok()?;
     Some((r, g, b, 255))
 }
 

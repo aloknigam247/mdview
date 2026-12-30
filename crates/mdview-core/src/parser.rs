@@ -76,36 +76,41 @@ mod tests {
         let src =
             "# Title\n\n| a | b |\n|---|---|\n| 1 | 2 |\n\n~~strike~~ and https://example.com\n";
         let root = parse(&arena, src, &registry);
+
         assert!(has_heading(root));
         assert!(has_table(root));
     }
 
     #[test]
     fn pre_parse_is_invoked() {
-        let pre = Arc::new(AtomicUsize::new(0));
-        let xf = Arc::new(AtomicUsize::new(0));
+        let pre_parse_count = Arc::new(AtomicUsize::new(0));
+        let transform_count = Arc::new(AtomicUsize::new(0));
         let mut registry = Registry::new();
         registry.register(Box::new(Tracker {
-            pre_calls: pre.clone(),
-            transform_calls: xf.clone(),
+            pre_calls: pre_parse_count.clone(),
+            transform_calls: transform_count.clone(),
         }));
+
         let arena = Arena::new();
         let _ = parse(&arena, "# hi", &registry);
-        assert_eq!(pre.load(Ordering::SeqCst), 1);
+
+        assert_eq!(pre_parse_count.load(Ordering::SeqCst), 1);
     }
 
     #[test]
     fn transform_is_invoked() {
-        let pre = Arc::new(AtomicUsize::new(0));
-        let xf = Arc::new(AtomicUsize::new(0));
+        let pre_parse_count = Arc::new(AtomicUsize::new(0));
+        let transform_count = Arc::new(AtomicUsize::new(0));
         let mut registry = Registry::new();
         registry.register(Box::new(Tracker {
-            pre_calls: pre,
-            transform_calls: xf.clone(),
+            pre_calls: pre_parse_count,
+            transform_calls: transform_count.clone(),
         }));
+
         let arena = Arena::new();
         let _ = parse(&arena, "# hi", &registry);
-        assert_eq!(xf.load(Ordering::SeqCst), 1);
+
+        assert_eq!(transform_count.load(Ordering::SeqCst), 1);
     }
 
     #[test]

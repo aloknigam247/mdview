@@ -120,14 +120,14 @@ fn missing_link(alt: &str, fallback: &str) -> NodeLink {
 }
 
 pub fn markdown_options() -> ComrakOptions<'static> {
-    let mut o = ComrakOptions::default();
-    o.extension.table = true;
-    o.extension.strikethrough = true;
-    o.extension.tasklist = true;
-    o.extension.autolink = true;
-    o.extension.footnotes = true;
-    o.render.unsafe_ = false;
-    o
+    let mut options = ComrakOptions::default();
+    options.extension.table = true;
+    options.extension.strikethrough = true;
+    options.extension.tasklist = true;
+    options.extension.autolink = true;
+    options.extension.footnotes = true;
+    options.render.unsafe_ = false;
+    options
 }
 
 fn render_body<'a>(
@@ -157,9 +157,11 @@ fn standalone_image_figure<'a>(node: &'a AstNode<'a>) -> Option<String> {
     if !matches!(node.data.borrow().value, NodeValue::Paragraph) {
         return None;
     }
+
     let mut img_link: Option<NodeLink> = None;
     let mut alt = String::new();
     let mut other_inline = false;
+
     for child in node.children() {
         match &child.data.borrow().value {
             NodeValue::Image(link) => {
@@ -178,14 +180,17 @@ fn standalone_image_figure<'a>(node: &'a AstNode<'a>) -> Option<String> {
             }
         }
     }
+
     if other_inline {
         return None;
     }
+
     let link = img_link?;
     if link.url.starts_with(MDV_MISSING_SENTINEL) {
         let label = link.url.trim_start_matches(MDV_MISSING_SENTINEL);
         return Some(render_placeholder_html(label, None));
     }
+
     Some(render_image_html(&link.url, &alt, &link.title))
 }
 
@@ -197,8 +202,10 @@ pub fn swap_task_checkboxes(html: &str) -> String {
     if !html.contains("type=\"checkbox\"") {
         return html.to_string();
     }
+
     let mut out = String::with_capacity(html.len());
     let mut rest = html;
+
     while let Some(idx) = rest.find("<input ") {
         out.push_str(&rest[..idx]);
         let after = &rest[idx..];
@@ -210,6 +217,7 @@ pub fn swap_task_checkboxes(html: &str) -> String {
                 break;
             }
         };
+
         let tag = &after[..end];
         if tag.contains("type=\"checkbox\"") {
             if tag.contains("checked") {
@@ -222,6 +230,7 @@ pub fn swap_task_checkboxes(html: &str) -> String {
         }
         rest = &after[end..];
     }
+
     out.push_str(rest);
     out
 }

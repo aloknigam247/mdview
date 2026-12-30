@@ -6,24 +6,28 @@ use base64::Engine;
 pub fn kitty_graphics(png_bytes: &[u8]) -> String {
     let encoded = base64::engine::general_purpose::STANDARD.encode(png_bytes);
     let bytes = encoded.as_bytes();
+
     let chunk_size = 4096;
-    let mut out = String::new();
+    let mut commands = String::new();
     let total = bytes.len();
     let mut offset = 0;
-    let mut first = true;
+    let mut first_chunk = true;
+
     while offset < total {
         let end = (offset + chunk_size).min(total);
         let slice = std::str::from_utf8(&bytes[offset..end]).unwrap_or("");
         let more = if end < total { 1 } else { 0 };
-        if first {
-            out.push_str(&format!("\x1b_Ga=T,f=100,m={more};{slice}\x1b\\"));
-            first = false;
+
+        if first_chunk {
+            commands.push_str(&format!("\x1b_Ga=T,f=100,m={more};{slice}\x1b\\"));
+            first_chunk = false;
         } else {
-            out.push_str(&format!("\x1b_Gm={more};{slice}\x1b\\"));
+            commands.push_str(&format!("\x1b_Gm={more};{slice}\x1b\\"));
         }
         offset = end;
     }
-    out
+
+    commands
 }
 
 /// Render a rounded box containing `[label]` centered inside a frame `width`
@@ -39,36 +43,37 @@ pub fn ascii_placeholder(label: &str, width: u16) -> String {
     } else {
         tag
     };
+
     let tag_len = tag.chars().count();
     let total_pad = inner - tag_len;
     let left = total_pad / 2;
     let right = total_pad - left;
 
-    let mut s = String::new();
-    s.push('╭');
+    let mut placeholder = String::new();
+    placeholder.push('╭');
     for _ in 0..inner {
-        s.push('─');
+        placeholder.push('─');
     }
-    s.push('╮');
-    s.push('\n');
+    placeholder.push('╮');
+    placeholder.push('\n');
 
-    s.push('│');
+    placeholder.push('│');
     for _ in 0..left {
-        s.push(' ');
+        placeholder.push(' ');
     }
-    s.push_str(&tag);
+    placeholder.push_str(&tag);
     for _ in 0..right {
-        s.push(' ');
+        placeholder.push(' ');
     }
-    s.push('│');
-    s.push('\n');
+    placeholder.push('│');
+    placeholder.push('\n');
 
-    s.push('╰');
+    placeholder.push('╰');
     for _ in 0..inner {
-        s.push('─');
+        placeholder.push('─');
     }
-    s.push('╯');
-    s
+    placeholder.push('╯');
+    placeholder
 }
 
 #[cfg(test)]

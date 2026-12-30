@@ -526,19 +526,22 @@ fn render_help(f: &mut ratatui::Frame<'_>, area: Rect) {
   ?                        toggle this help
   q / Ctrl-C               quit
 ";
+
     let rect = Rect {
         x: area.x + area.width / 8,
         y: area.y + area.height / 8,
         width: area.width * 3 / 4,
         height: area.height * 3 / 4,
     };
+
     let block = ratatui::widgets::Block::default()
         .title(" keybinds ")
         .borders(ratatui::widgets::Borders::ALL)
         .border_type(ratatui::widgets::BorderType::Rounded);
-    let p = Paragraph::new(body).block(block);
+    let help = Paragraph::new(body).block(block);
+
     f.render_widget(ratatui::widgets::Clear, rect);
-    f.render_widget(p, rect);
+    f.render_widget(help, rect);
 }
 
 #[cfg(test)]
@@ -617,14 +620,17 @@ mod tests {
              \x1b[38;2;107;114;128mquoted line{}\x1b[0m\noutside",
             " ".repeat(47)
         );
+
         pager.set_chunks(chunks_from(&quote)).unwrap();
         let buffer = render_pager(&pager, 80, 2);
+
         for x in 0..60 {
             assert_eq!(buffer[(x, 0)].bg, Color::Rgb(240, 242, 255), "column {x}");
         }
         for x in 60..80 {
             assert_eq!(buffer[(x, 0)].bg, Color::Reset, "column {x}");
         }
+
         assert_eq!(buffer[(0, 0)].fg, Color::Rgb(108, 124, 255));
         assert_eq!(buffer[(2, 0)].fg, Color::Rgb(107, 114, 128));
         assert_eq!(buffer[(59, 0)].fg, Color::Rgb(107, 114, 128));
@@ -721,14 +727,15 @@ mod tests {
 
     #[test]
     fn keymap_defaults_contains_core_bindings() {
-        let km = keymap::Keymap::defaults();
-        assert_eq!(km.lookup("j"), Some(Action::LineDown));
-        assert_eq!(km.lookup("k"), Some(Action::LineUp));
-        assert_eq!(km.lookup("space"), Some(Action::PageDown));
-        assert_eq!(km.lookup("/"), Some(Action::SearchStart));
-        assert_eq!(km.lookup("F"), Some(Action::ToggleFollow));
-        assert_eq!(km.lookup("q"), Some(Action::Quit));
-        assert_eq!(km.lookup("C-c"), Some(Action::Quit));
+        let keymap = keymap::Keymap::defaults();
+
+        assert_eq!(keymap.lookup("j"), Some(Action::LineDown));
+        assert_eq!(keymap.lookup("k"), Some(Action::LineUp));
+        assert_eq!(keymap.lookup("space"), Some(Action::PageDown));
+        assert_eq!(keymap.lookup("/"), Some(Action::SearchStart));
+        assert_eq!(keymap.lookup("F"), Some(Action::ToggleFollow));
+        assert_eq!(keymap.lookup("q"), Some(Action::Quit));
+        assert_eq!(keymap.lookup("C-c"), Some(Action::Quit));
     }
 
     #[test]
@@ -738,11 +745,12 @@ mod tests {
 "x" = "quit"
 "d" = "page_down"
 "#;
-        let km = keymap::Keymap::from_toml_str(sample).unwrap();
-        assert_eq!(km.lookup("x"), Some(Action::Quit));
-        assert_eq!(km.lookup("d"), Some(Action::PageDown));
+        let keymap = keymap::Keymap::from_toml_str(sample).unwrap();
+
+        assert_eq!(keymap.lookup("x"), Some(Action::Quit));
+        assert_eq!(keymap.lookup("d"), Some(Action::PageDown));
         // Defaults remain.
-        assert_eq!(km.lookup("j"), Some(Action::LineDown));
+        assert_eq!(keymap.lookup("j"), Some(Action::LineDown));
     }
 
     #[test]

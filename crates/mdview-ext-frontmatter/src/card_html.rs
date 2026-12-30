@@ -110,11 +110,12 @@ pub fn render(value: &Value) -> String {
 }
 
 fn group_class(key: &str) -> &'static str {
-    let h = key
+    let color_index = key
         .bytes()
         .fold(0u32, |a, b| a.wrapping_mul(31).wrapping_add(b as u32))
         % 6;
-    match h {
+
+    match color_index {
         0 => "mdview-frontmatter__group--c0",
         1 => "mdview-frontmatter__group--c1",
         2 => "mdview-frontmatter__group--c2",
@@ -125,92 +126,99 @@ fn group_class(key: &str) -> &'static str {
 }
 
 fn render_group(key: &str, value: &Value) -> String {
-    let mut s = String::new();
-    s.push_str("<details class=\"mdview-frontmatter__group ");
-    s.push_str(group_class(key));
-    s.push_str("\" open><summary>");
-    s.push_str(&escape(key));
-    s.push_str("</summary>");
+    let mut html = String::new();
+    html.push_str("<details class=\"mdview-frontmatter__group ");
+    html.push_str(group_class(key));
+    html.push_str("\" open><summary>");
+    html.push_str(&escape(key));
+    html.push_str("</summary>");
+
     match value {
-        Value::Object(m) => {
-            s.push_str("<dl>");
-            let mut entries: Vec<(&String, &Value)> = m.iter().collect();
-            entries.sort_by(|a, b| a.0.cmp(b.0));
-            for (k, v) in entries {
-                s.push_str("<dt>");
-                s.push_str(&escape(k));
-                s.push_str("</dt><dd>");
-                s.push_str(&render_value_inline(v));
-                s.push_str("</dd>");
-            }
-            s.push_str("</dl>");
+        Value::Object(fields) => {
+            html.push_str("<dl>");
+            append_sorted_fields(&mut html, fields);
+            html.push_str("</dl>");
         }
         Value::Array(arr) => {
             if !arr.is_empty() && arr.iter().all(is_link_object) {
-                s.push_str("<ul>");
-                for v in arr {
-                    if let Value::Object(o) = v {
-                        let title = o.get("title").and_then(|x| x.as_str()).unwrap_or("");
-                        let url = o
-                            .get("url")
-                            .or_else(|| o.get("href"))
-                            .and_then(|x| x.as_str())
-                            .unwrap_or("#");
-                        s.push_str("<li><a href=\"");
-                        s.push_str(&escape_attr(url));
-                        s.push_str("\">");
-                        s.push_str(&escape(title));
-                        s.push_str("</a></li>");
-                    }
-                }
-                s.push_str("</ul>");
+                html.push_str("<ul>");
+                append_links(&mut html, arr);
+                html.push_str("</ul>");
             } else if arr.iter().all(|v| matches!(v, Value::Object(_))) {
                 let mut first = true;
                 for v in arr {
                     if !first {
-                        s.push_str("<hr>");
+                        html.push_str("<hr>");
                     }
                     first = false;
-                    s.push_str(&render_value_inline(v));
+                    html.push_str(&render_value_inline(v));
                 }
             } else {
-                s.push_str("<p>");
+                html.push_str("<p>");
                 let parts: Vec<String> = arr.iter().map(|v| escape(&scalar_to_string(v))).collect();
-                s.push_str(&parts.join(" · "));
-                s.push_str("</p>");
+                html.push_str(&parts.join(" · "));
+                html.push_str("</p>");
             }
         }
         _ => {
-            s.push_str("<p>");
-            s.push_str(&escape(&scalar_to_string(value)));
-            s.push_str("</p>");
+            html.push_str("<p>");
+            html.push_str(&escape(&scalar_to_string(value)));
+            html.push_str("</p>");
         }
     }
-    s.push_str("</details>");
-    s
+
+    html.push_str("</details>");
+    html
 }
 
-fn render_value_inline(v: &Value) -> String {
-    match v {
-        Value::Object(m) => {
-            let mut s = String::from("<dl>");
-            let mut entries: Vec<(&String, &Value)> = m.iter().collect();
-            entries.sort_by(|a, b| a.0.cmp(b.0));
-            for (k, val) in entries {
-                s.push_str("<dt>");
-                s.push_str(&escape(k));
-                s.push_str("</dt><dd>");
-                s.push_str(&render_value_inline(val));
-                s.push_str("</dd>");
-            }
-            s.push_str("</dl>");
-            s
+fn append_links(html: &mut String, links: &[Value]) {
+    for link in links {
+        if let Value::Object(fields) = link {
+            let title = fields
+                .get("title")
+                .and_then(|value| value.as_str())
+                .unwrap_or("");
+            let url = fields
+                .get("url")
+                .or_else(|| fields.get("href"))
+                .and_then(|value| value.as_str())
+                .unwrap_or("#");
+
+            html.push_str("<li><a href=\"");
+            html.push_str(&escape_attr(url));
+            html.push_str("\">");
+            html.push_str(&escape(title));
+            html.push_str("</a></li>");
+        }
+    }
+}
+
+fn append_sorted_fields(html: &mut String, fields: &serde_json::Map<String, Value>) {
+    let mut entries: Vec<(&String, &Value)> = fields.iter().collect();
+    entries.sort_by(|a, b| a.0.cmp(b.0));
+
+    for (key, value) in entries {
+        html.push_str("<dt>");
+        html.push_str(&escape(key));
+        html.push_str("</dt><dd>");
+        html.push_str(&render_value_inline(value));
+        html.push_str("</dd>");
+    }
+}
+
+fn render_value_inline(value: &Value) -> String {
+    match value {
+        Value::Object(fields) => {
+            let mut html = String::from("<dl>");
+            append_sorted_fields(&mut html, fields);
+            html.push_str("</dl>");
+            html
         }
         Value::Array(arr) => {
             let parts: Vec<String> = arr.iter().map(|x| escape(&scalar_to_string(x))).collect();
             parts.join(" · ")
         }
-        _ => escape(&scalar_to_string(v)),
+        _ => escape(&scalar_to_string(value)),
     }
 }
 

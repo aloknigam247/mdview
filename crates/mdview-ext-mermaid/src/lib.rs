@@ -116,9 +116,10 @@ fn render_terminal_impl<R: SixelRenderer>(
     renderer: &R,
     override_path: Option<&std::path::Path>,
 ) -> TermChunks {
-    let Some(bin) = sidecar::locate_sidecar(override_path) else {
+    let Some(sidecar_path) = sidecar::locate_sidecar(override_path) else {
         return missing_cli_terminal(source);
     };
+
     let job = SidecarJob {
         kind: "mermaid",
         source,
@@ -127,10 +128,12 @@ fn render_terminal_impl<R: SixelRenderer>(
         Ok(p) => p,
         Err(_) => return fallback_code_terminal(source),
     };
-    let svg = match sidecar::run_sidecar(&bin, &payload) {
+
+    let svg = match sidecar::run_sidecar(&sidecar_path, &payload) {
         Ok(bytes) if !bytes.is_empty() => bytes,
         _ => return fallback_code_terminal(source),
     };
+
     match renderer.render_image(&svg) {
         Ok(bytes) => vec![TermChunk::plain(
             String::from_utf8_lossy(&bytes).into_owned(),
@@ -199,10 +202,10 @@ mod tests {
     /// indistinguishable from "no `mdview-sidecar` on PATH" in the production
     /// code path, without touching the process environment.
     fn missing_path() -> std::path::PathBuf {
-        let mut p = std::env::temp_dir();
-        p.push("mdview-mermaid-tests");
-        p.push("definitely-not-a-real-sidecar-binary");
-        p
+        let mut path = std::env::temp_dir();
+        path.push("mdview-mermaid-tests");
+        path.push("definitely-not-a-real-sidecar-binary");
+        path
     }
 
     #[test]
@@ -253,8 +256,10 @@ mod tests {
     fn terminal_without_sidecar_renders_code_with_ansi_red_prefix() {
         let source = "graph TD; A-->B;\n";
         let missing = missing_path();
+
         let chunks = render_terminal_default(source, Some(&missing));
         let text = joined_text(&chunks);
+
         assert!(
             text.starts_with("\x1b[31mmissing mermaid command\x1b[0m\n"),
             "expected ANSI red prefix at start, got: {text:?}"
@@ -292,9 +297,9 @@ mod tests {
     struct EchoRenderer;
     impl SixelRenderer for EchoRenderer {
         fn render_image(&self, svg: &[u8]) -> Result<Vec<u8>, String> {
-            let mut v = b"SIXEL:".to_vec();
-            v.extend_from_slice(svg);
-            Ok(v)
+            let mut image = b"SIXEL:".to_vec();
+            image.extend_from_slice(svg);
+            Ok(image)
         }
     }
 
@@ -305,9 +310,10 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         let script = dir.path().join("mdview-sidecar");
         std::fs::write(&script, "#!/bin/sh\nread LINE\nprintf '<svg>ok</svg>'\n").unwrap();
-        let mut p = std::fs::metadata(&script).unwrap().permissions();
-        p.set_mode(0o755);
-        std::fs::set_permissions(&script, p).unwrap();
+
+        let mut permissions = std::fs::metadata(&script).unwrap().permissions();
+        permissions.set_mode(0o755);
+        std::fs::set_permissions(&script, permissions).unwrap();
 
         let chunks = render_terminal_impl("graph TD; A-->B;\n", &EchoRenderer, Some(&script));
         assert_eq!(chunks.len(), 1);

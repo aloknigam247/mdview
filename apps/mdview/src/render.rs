@@ -23,27 +23,29 @@ struct Features {
 
 impl Features {
     fn detect<'a>(root: &'a AstNode<'a>) -> Self {
-        let mut f = Features::default();
+        let mut features = Features::default();
+
         for node in root.descendants() {
             match &node.data.borrow().value {
-                NodeValue::Math(_) => f.math = true,
+                NodeValue::Math(_) => features.math = true,
                 NodeValue::CodeBlock(cb) => {
                     let head = cb.info.split_whitespace().next().unwrap_or("");
                     let lang = head.split(':').next().unwrap_or("");
                     if lang.eq_ignore_ascii_case("mermaid") {
-                        f.mermaid = true;
+                        features.mermaid = true;
                     } else if lang.eq_ignore_ascii_case("drawio") {
-                        f.drawio = true;
+                        features.drawio = true;
                     } else if lang.eq_ignore_ascii_case("plotly") {
-                        f.plotly = true;
+                        features.plotly = true;
                     } else if lang.eq_ignore_ascii_case("math") {
-                        f.math = true;
+                        features.math = true;
                     }
                 }
                 _ => {}
             }
         }
-        f
+
+        features
     }
 }
 
@@ -228,9 +230,9 @@ pub fn render_page_full(
             }
         }
         if !matched {
-            let mut buf: Vec<u8> = Vec::new();
-            format_html(child, &opts, &mut buf)?;
-            let raw = String::from_utf8_lossy(&buf);
+            let mut html_bytes: Vec<u8> = Vec::new();
+            format_html(child, &opts, &mut html_bytes)?;
+            let raw = String::from_utf8_lossy(&html_bytes);
             // Replace comrak's default GFM task-list <input type="checkbox" ...>
             // markers with inline Fluent System Icons SVGs (CheckmarkCircle /
             // Circle). Keeps the swap consistent with mdview-render-html.
@@ -342,9 +344,13 @@ fn resolve_to_mdview_url(url: &str, source_dir: Option<&Path>) -> Option<String>
     } else {
         source_dir?.join(raw)
     };
+
     let abs = std::fs::canonicalize(&abs).unwrap_or(abs);
-    let s = abs.to_string_lossy();
-    let stripped = s.strip_prefix(r"\\?\").unwrap_or(&s);
+    let absolute_path = abs.to_string_lossy();
+    let stripped = absolute_path
+        .strip_prefix(r"\\?\")
+        .unwrap_or(&absolute_path);
+
     Some(format!(
         "{MDVIEW_PROTOCOL_BASE}{}",
         urlencoding::encode(stripped)
@@ -399,31 +405,35 @@ fn keymap_json(keymap: &Keymap) -> String {
 }
 
 fn build_head_extras(features: Features) -> String {
-    let mut s = String::new();
+    let mut stylesheets = String::new();
     if features.math {
-        s.push_str("<link rel=\"stylesheet\" href=\"https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css\">\n");
+        stylesheets.push_str("<link rel=\"stylesheet\" href=\"https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css\">\n");
     }
-    s
+    stylesheets
 }
 
 fn build_lib_scripts(features: Features) -> String {
-    let mut s = String::new();
+    let mut scripts = String::new();
     if features.math {
-        s.push_str("<script defer src=\"https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js\"></script>\n");
-        s.push_str("<script defer src=\"https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js\"></script>\n");
+        scripts.push_str("<script defer src=\"https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js\"></script>\n");
+        scripts.push_str("<script defer src=\"https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js\"></script>\n");
     }
+
     if features.mermaid {
-        s.push_str("<script defer src=\"https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.min.js\"></script>\n");
+        scripts.push_str("<script defer src=\"https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.min.js\"></script>\n");
     }
+
     if features.plotly {
-        s.push_str("<script defer src=\"https://cdn.plot.ly/plotly-2.35.2.min.js\"></script>\n");
+        scripts
+            .push_str("<script defer src=\"https://cdn.plot.ly/plotly-2.35.2.min.js\"></script>\n");
     }
+
     if features.drawio {
-        s.push_str(
+        scripts.push_str(
             "<script defer src=\"https://viewer.diagrams.net/js/viewer-static.min.js\"></script>\n",
         );
     }
-    s
+    scripts
 }
 
 fn add_img_lazy_attrs(html: String) -> String {

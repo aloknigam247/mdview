@@ -43,6 +43,7 @@ pub fn parse_hex(s: &str) -> Option<(u8, u8, u8)> {
     if s.len() != 6 {
         return None;
     }
+
     let r = u8::from_str_radix(&s[0..2], 16).ok()?;
     let g = u8::from_str_radix(&s[2..4], 16).ok()?;
     let b = u8::from_str_radix(&s[4..6], 16).ok()?;
@@ -59,8 +60,9 @@ pub fn rgb_to_256(r: u8, g: u8, b: u8) -> u8 {
             ((v as u16 - 35) / 40) as u8
         }
     };
-    let ri = to_cube(r);
-    let gi = to_cube(g);
-    let bi = to_cube(b);
-    16 + 36 * ri + 6 * gi + bi
+
+    let red_index = to_cube(r);
+    let green_index = to_cube(g);
+    let blue_index = to_cube(b);
+    16 + 36 * red_index + 6 * green_index + blue_index
 }

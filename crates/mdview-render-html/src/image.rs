@@ -20,6 +20,7 @@ pub fn resolve_image_url(url: &str, source_dir: Option<&Path>) -> ImgResolution 
     if lower.starts_with("data:") {
         return ImgResolution::DataUri(trimmed.to_string());
     }
+
     let path = Path::new(trimmed);
     if path.is_absolute() {
         return ImgResolution::Local(path.to_path_buf());
@@ -76,8 +77,8 @@ pub fn render_placeholder_html(alt: &str, fallback_name: Option<&str>) -> String
 }
 
 pub fn local_to_mdview_url(abs: &Path) -> String {
-    let s = abs.to_string_lossy();
-    let encoded = urlencoding::encode(&s);
+    let path_text = abs.to_string_lossy();
+    let encoded = urlencoding::encode(&path_text);
     format!("mdview://localhost/{encoded}")
 }
 

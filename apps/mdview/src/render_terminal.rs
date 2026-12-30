@@ -361,7 +361,8 @@ fn terminal_width() -> usize {
 
 fn code_visible_width(s: &str) -> usize {
     let mut in_esc = false;
-    let mut w = 0usize;
+    let mut width = 0usize;
+
     for ch in s.chars() {
         if in_esc {
             if ch == 'm' {
@@ -373,9 +374,10 @@ fn code_visible_width(s: &str) -> usize {
             in_esc = true;
             continue;
         }
-        w += 1;
+        width += 1;
     }
-    w
+
+    width
 }
 
 fn update_active_sgr(active: &mut String, sequence: &str) {
@@ -502,14 +504,15 @@ fn render_table<'a>(node: &'a AstNode<'a>, out: &mut String) {
         NodeValue::Table(t) => t.alignments.clone(),
         _ => Vec::new(),
     };
+
     let rows: Vec<Vec<String>> = node
         .children()
         .map(|row| {
             row.children()
                 .map(|cell| {
-                    let mut s = String::new();
-                    render_inlines(cell, None, &mut s);
-                    s
+                    let mut cell_text = String::new();
+                    render_inlines(cell, None, &mut cell_text);
+                    cell_text
                 })
                 .collect()
         })
@@ -517,76 +520,106 @@ fn render_table<'a>(node: &'a AstNode<'a>, out: &mut String) {
     if rows.is_empty() {
         return;
     }
-    let cols = rows.iter().map(|r| r.len()).max().unwrap_or(0);
-    let mut widths = vec![0usize; cols];
-    for row in &rows {
-        for (i, cell) in row.iter().enumerate() {
-            widths[i] = widths[i].max(visible_width(cell));
-        }
-    }
+
+    let widths = table_column_widths(&rows);
     let top = corners("╭", "┬", "╮", &widths);
-    let mid = corners("├", "┼", "┤", &widths);
-    let bot = corners("╰", "┴", "╯", &widths);
+    let divider = corners("├", "┼", "┤", &widths);
+    let bottom = corners("╰", "┴", "╯", &widths);
     out.push_str(MUTED);
     out.push_str(&top);
     out.push_str(RESET);
     out.push('\n');
-    for (r, row) in rows.iter().enumerate() {
-        out.push_str(MUTED);
-        out.push('│');
-        out.push_str(RESET);
-        for (i, cell) in row.iter().enumerate() {
-            let target = widths[i];
-            let gap = target.saturating_sub(visible_width(cell));
-            let align = alignments.get(i).copied().unwrap_or(TableAlignment::None);
-            let (left_pad, right_pad) = match align {
-                TableAlignment::Center => (gap / 2, gap - gap / 2),
-                TableAlignment::Right => (gap, 0),
-                _ => (0, gap),
-            };
-            out.push(' ');
-            for _ in 0..left_pad {
-                out.push(' ');
-            }
-            if r == 0 {
-                out.push_str(BOLD);
-                out.push_str(cell);
-                out.push_str(RESET);
-            } else {
-                out.push_str(cell);
-            }
-            for _ in 0..right_pad {
-                out.push(' ');
-            }
-            out.push(' ');
+
+    for (row_index, row) in rows.iter().enumerate() {
+        let is_header = row_index == 0;
+        render_table_row(row, &widths, &alignments, is_header, out);
+
+        if is_header {
             out.push_str(MUTED);
-            out.push('│');
-            out.push_str(RESET);
-        }
-        out.push('\n');
-        if r == 0 {
-            out.push_str(MUTED);
-            out.push_str(&mid);
+            out.push_str(&divider);
             out.push_str(RESET);
             out.push('\n');
         }
     }
+
     out.push_str(MUTED);
-    out.push_str(&bot);
+    out.push_str(&bottom);
     out.push_str(RESET);
     out.push('\n');
 }
 
-fn corners(left: &str, sep: &str, right: &str, widths: &[usize]) -> String {
-    let mut s = String::from(left);
-    for (i, w) in widths.iter().enumerate() {
-        s.push_str(&"─".repeat(w + 2));
-        if i + 1 < widths.len() {
-            s.push_str(sep);
+fn table_column_widths(rows: &[Vec<String>]) -> Vec<usize> {
+    let column_count = rows.iter().map(|row| row.len()).max().unwrap_or(0);
+    let mut widths = vec![0usize; column_count];
+
+    for row in rows {
+        for (column, cell) in row.iter().enumerate() {
+            widths[column] = widths[column].max(visible_width(cell));
         }
     }
-    s.push_str(right);
-    s
+
+    widths
+}
+
+fn render_table_row(
+    row: &[String],
+    widths: &[usize],
+    alignments: &[TableAlignment],
+    is_header: bool,
+    out: &mut String,
+) {
+    out.push_str(MUTED);
+    out.push('│');
+    out.push_str(RESET);
+
+    for (column, cell) in row.iter().enumerate() {
+        let gap = widths[column].saturating_sub(visible_width(cell));
+        let alignment = alignments
+            .get(column)
+            .copied()
+            .unwrap_or(TableAlignment::None);
+        let (left_pad, right_pad) = match alignment {
+            TableAlignment::Center => (gap / 2, gap - gap / 2),
+            TableAlignment::Right => (gap, 0),
+            _ => (0, gap),
+        };
+
+        out.push(' ');
+        for _ in 0..left_pad {
+            out.push(' ');
+        }
+
+        if is_header {
+            out.push_str(BOLD);
+            out.push_str(cell);
+            out.push_str(RESET);
+        } else {
+            out.push_str(cell);
+        }
+
+        for _ in 0..right_pad {
+            out.push(' ');
+        }
+        out.push(' ');
+        out.push_str(MUTED);
+        out.push('│');
+        out.push_str(RESET);
+    }
+
+    out.push('\n');
+}
+
+fn corners(left: &str, sep: &str, right: &str, widths: &[usize]) -> String {
+    let mut border = String::from(left);
+    for (i, width) in widths.iter().enumerate() {
+        border.push_str(&"─".repeat(width + 2));
+        if i + 1 < widths.len() {
+            border.push_str(sep);
+        }
+    }
+
+    border.push_str(right);
+    border
 }
 
 fn render_inlines<'a>(node: &'a AstNode<'a>, ctx: Option<&RenderCtx<'_>>, out: &mut String) {

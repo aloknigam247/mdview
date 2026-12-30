@@ -26,13 +26,15 @@ const types = {
 };
 
 const server = createServer((req, res) => {
-    let p = req.url?.split("?")[0] ?? "/";
-    if (p === "/") p = "/index.html";
-    const file = join(dist, p);
+    let requestPath = req.url?.split("?")[0] ?? "/";
+    if (requestPath === "/") requestPath = "/index.html";
+    const file = join(dist, requestPath);
+
     try {
-        const st = statSync(file);
-        if (!st.isFile()) throw new Error("not a file");
-        const ext = p.slice(p.lastIndexOf("."));
+        const fileStats = statSync(file);
+        if (!fileStats.isFile()) throw new Error("not a file");
+
+        const ext = requestPath.slice(requestPath.lastIndexOf("."));
         res.writeHead(200, { "content-type": types[ext] ?? "application/octet-stream" });
         res.end(readFileSync(file));
     } catch {
@@ -77,10 +79,12 @@ try {
     // No WebSocket endpoint exists in this static fixture.
     await page.goto(`http://127.0.0.1:${port}/`);
     await page.waitForLoadState("domcontentloaded");
+
     await page.evaluate((html) => {
-        const el = document.getElementById("mdv-content");
-        if (el) el.innerHTML = html;
+        const content = document.getElementById("mdv-content");
+        if (content) content.innerHTML = html;
     }, sampleHtml);
+
     await page.waitForTimeout(500);
     await page.screenshot({ path: outPath, fullPage: true });
 

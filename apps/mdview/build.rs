@@ -84,39 +84,43 @@ fn build_icons() {
     let manifest = PathBuf::from(env!("CARGO_MANIFEST_DIR"));
     let svg = manifest.join("assets").join("icon").join("icon.svg");
     println!("cargo:rerun-if-changed={}", svg.display());
+
     let svg_data = match fs::read(&svg) {
         Ok(d) => d,
         Err(_) => return,
     };
-    let opt = usvg::Options::default();
-    let tree = match usvg::Tree::from_data(&svg_data, &opt) {
+    let svg_options = usvg::Options::default();
+    let tree = match usvg::Tree::from_data(&svg_data, &svg_options) {
         Ok(t) => t,
         Err(_) => return,
     };
+
     let out_dir = PathBuf::from(std::env::var("OUT_DIR").unwrap());
     let sizes = [16u32, 24, 32, 48, 64, 128, 256];
     let mut icon_dir = ico::IconDir::new(ico::ResourceType::Icon);
     for sz in sizes {
         let mut pixmap = tiny_skia::Pixmap::new(sz, sz).unwrap();
-        let ts = tiny_skia::Transform::from_scale(
+        let transform = tiny_skia::Transform::from_scale(
             sz as f32 / tree.size().width(),
             sz as f32 / tree.size().height(),
         );
-        resvg::render(&tree, ts, &mut pixmap.as_mut());
+        resvg::render(&tree, transform, &mut pixmap.as_mut());
+
         let png = pixmap.encode_png().unwrap();
         let png_path = out_dir.join(format!("icon-{sz}.png"));
         fs::write(&png_path, &png).unwrap();
         let image_data = ico::IconImage::read_png(png.as_slice()).unwrap();
         icon_dir.add_entry(ico::IconDirEntry::encode(&image_data).unwrap());
     }
+
     let ico_path = out_dir.join("mdview.ico");
     let mut ico_file = fs::File::create(&ico_path).unwrap();
     icon_dir.write(&mut ico_file).unwrap();
     #[cfg(windows)]
     {
-        let mut res = winresource::WindowsResource::new();
-        res.set_icon(ico_path.to_str().unwrap());
-        let _ = res.compile();
+        let mut resources = winresource::WindowsResource::new();
+        resources.set_icon(ico_path.to_str().unwrap());
+        let _ = resources.compile();
     }
 }
 
@@ -127,6 +131,7 @@ fn ensure_placeholder(dist: &PathBuf) {
         let html = "<!doctype html><meta charset=utf-8><title>mdview</title><body><main id=mdv></main></body>";
         let _ = std::fs::write(&index, html);
     }
+
     let js = dist.join("client.js");
     if !js.exists() {
         let _ = std::fs::write(&js, "// placeholder bundle\n");

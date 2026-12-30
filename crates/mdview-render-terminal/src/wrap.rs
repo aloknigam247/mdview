@@ -16,9 +16,9 @@ pub fn wrap_ansi(input: &str, width: usize) -> Vec<String> {
 fn wrap_line(line: &str, width: usize) -> Vec<String> {
     let mut out: Vec<String> = Vec::new();
     let mut current = String::new();
-    let mut current_w: usize = 0;
+    let mut line_width: usize = 0;
     let mut word = String::new();
-    let mut word_w: usize = 0;
+    let mut word_width: usize = 0;
     let mut active_style: String = String::new();
 
     let mut chars = line.chars().peekable();
@@ -37,6 +37,7 @@ fn wrap_line(line: &str, width: usize) -> Vec<String> {
                     }
                 }
             }
+
             if esc == "\x1b[0m" {
                 active_style.clear();
             } else {
@@ -48,35 +49,36 @@ fn wrap_line(line: &str, width: usize) -> Vec<String> {
 
         if c == ' ' {
             if !word.is_empty() {
-                let sep = if current_w > 0 { 1 } else { 0 };
-                if current_w + sep + word_w > width && current_w > 0 {
+                let space_width = if line_width > 0 { 1 } else { 0 };
+                if line_width + space_width + word_width > width && line_width > 0 {
                     if !active_style.is_empty() {
                         current.push_str("\x1b[0m");
                     }
                     out.push(current);
                     current = active_style.clone();
                     current.push_str(&word);
-                    current_w = word_w;
+                    line_width = word_width;
                 } else {
-                    if current_w > 0 {
+                    if line_width > 0 {
                         current.push(' ');
-                        current_w += 1;
+                        line_width += 1;
                     }
                     current.push_str(&word);
-                    current_w += word_w;
+                    line_width += word_width;
                 }
+
                 word.clear();
-                word_w = 0;
+                word_width = 0;
             }
         } else {
             word.push(c);
-            word_w += UnicodeWidthChar::width(c).unwrap_or(0);
+            word_width += UnicodeWidthChar::width(c).unwrap_or(0);
         }
     }
 
     if !word.is_empty() {
-        let sep = if current_w > 0 { 1 } else { 0 };
-        if current_w + sep + word_w > width && current_w > 0 {
+        let space_width = if line_width > 0 { 1 } else { 0 };
+        if line_width + space_width + word_width > width && line_width > 0 {
             if !active_style.is_empty() {
                 current.push_str("\x1b[0m");
             }
@@ -84,7 +86,7 @@ fn wrap_line(line: &str, width: usize) -> Vec<String> {
             current = active_style.clone();
             current.push_str(&word);
         } else {
-            if current_w > 0 {
+            if line_width > 0 {
                 current.push(' ');
             }
             current.push_str(&word);
@@ -101,8 +103,9 @@ fn wrap_line(line: &str, width: usize) -> Vec<String> {
 }
 
 pub fn visible_width(s: &str) -> usize {
-    let mut w = 0usize;
+    let mut width = 0usize;
     let mut chars = s.chars().peekable();
+
     while let Some(c) = chars.next() {
         if c == '\x1b' {
             if let Some(&nxt) = chars.peek() {
@@ -117,7 +120,7 @@ pub fn visible_width(s: &str) -> usize {
             }
             continue;
         }
-        w += UnicodeWidthChar::width(c).unwrap_or(0);
+        width += UnicodeWidthChar::width(c).unwrap_or(0);
     }
-    w
+    width
 }

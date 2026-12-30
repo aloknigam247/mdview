@@ -17,7 +17,8 @@ $sidecar = Join-Path $repo "sidecar"
 if (-not (Get-Command bun -ErrorAction SilentlyContinue)) {
     throw "bun not found on PATH (required for sidecar build)"
 }
-$sidecarOut = Join-Path $target "mdview-sidecar.exe"
+
+$sidecarExecutable = Join-Path $target "mdview-sidecar.exe"
 Push-Location $sidecar
 try {
     if (-not (Test-Path (Join-Path $sidecar "node_modules"))) {
@@ -25,7 +26,8 @@ try {
         bun install
         if ($LASTEXITCODE -ne 0) { throw "bun install failed (exit $LASTEXITCODE)" }
     }
-    bun build --compile .\src\index.ts --outfile $sidecarOut
+
+    bun build --compile .\src\index.ts --outfile $sidecarExecutable
     if ($LASTEXITCODE -ne 0) { throw "sidecar build failed (exit $LASTEXITCODE)" }
 } finally { Pop-Location }
 

@@ -278,14 +278,15 @@ async fn ws_handler(ws: WebSocketUpgrade, State(state): State<Arc<SharedState>>)
 }
 
 async fn ws_session(mut socket: WebSocket, state: Arc<SharedState>) {
-    let mut rx = state.tx.subscribe();
-    let full = {
+    let mut updates = state.tx.subscribe();
+    let initial_event = {
         let doc = state.doc.read().await;
         LiveEvent::Full {
             html: doc.0.clone(),
         }
     };
-    if !send_event(&mut socket, &full).await {
+
+    if !send_event(&mut socket, &initial_event).await {
         return;
     }
 
@@ -299,13 +300,14 @@ async fn ws_session(mut socket: WebSocket, state: Arc<SharedState>) {
                     Some(Err(_)) => break,
                 }
             }
-            event = rx.recv() => {
+            event = updates.recv() => {
                 match event {
-                    Ok(evt) => {
-                        let is_close = matches!(evt, LiveEvent::Close);
-                        if !send_event(&mut socket, &evt).await {
+                    Ok(update) => {
+                        let is_close = matches!(update, LiveEvent::Close);
+                        if !send_event(&mut socket, &update).await {
                             break;
                         }
+
                         if is_close {
                             let _ = socket.send(Message::Close(None)).await;
                             break;

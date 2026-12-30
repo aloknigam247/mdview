@@ -118,13 +118,14 @@ fn image_alt_placeholder() {
 
 #[test]
 fn image_without_sixel_support_emits_placeholder() {
-    let tmp = std::env::temp_dir().join("mdview-term-img-tests");
-    std::fs::create_dir_all(&tmp).unwrap();
-    let img = tmp.join("y.png");
-    std::fs::write(&img, b"fakepng").unwrap();
-    let c = RenderCtx {
+    let source_dir = std::env::temp_dir().join("mdview-term-img-tests");
+    std::fs::create_dir_all(&source_dir).unwrap();
+    let image_path = source_dir.join("y.png");
+    std::fs::write(&image_path, b"fakepng").unwrap();
+
+    let context = RenderCtx {
         theme: theme(),
-        source_dir: Some(tmp),
+        source_dir: Some(source_dir),
         terminal_caps: Some(TerminalCaps {
             width: 60,
             height: 40,
@@ -133,7 +134,9 @@ fn image_without_sixel_support_emits_placeholder() {
         }),
         ..RenderCtx::new(theme())
     };
-    let out = render_str("![diagram](y.png)", &c, &Registry::new());
+
+    let out = render_str("![diagram](y.png)", &context, &Registry::new());
+
     assert!(
         out.contains("[image: diagram]"),
         "placeholder missing: {:?}",
