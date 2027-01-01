@@ -41,7 +41,7 @@ TOC, and zoom. Edit its inline CSS/JS rather than assuming `webview/dist/client.
 `Features::detect` and `build_lib_scripts` select CDN libraries; keep their loading paired with the inline diagram
 initializers before changing eager or lazy loading.
 
-The GUI dispatches a client-side `colorscheme` event after a live theme toggle. Built-in diagram
+The GUI dispatches a client-side `colorscheme` event after a live theme toggle. The Mermaid, Plotly, and Draw.io
 renderers listen through the shared bus, and other embedded client code can use the same API:
 
 ```js
