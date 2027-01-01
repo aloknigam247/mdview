@@ -24,11 +24,15 @@ This puts `mdview` in Cargo's bin folder, which is usually on your `PATH`.
 From the same clone, to build without installing:
 
 ```sh
-cargo build --workspace --release
+cargo build --release --locked -p mdview
 ```
 
 The resulting binary is `target/release/mdview` (`.exe` on Windows). Run it by that path, or add the folder to your
 `PATH`.
+
+In the terminal, Draw.io and Plotly blocks look for an `mdview-sidecar` program on your `PATH` and show their source
+without it. Its output is not guaranteed to be a diagram; see [surface limits](docs/markdown_syntax.md#surface-limits)
+and the [sidecar build steps](sidecar/AGENTS.md#commands).
 
 ### Open a file
 
