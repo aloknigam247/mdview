@@ -14,8 +14,8 @@ dark = "catppuccin-mocha"
 ```
 
 mdview reads `config.toml` from `mdview/` in `XDG_CONFIG_HOME` when that variable is set and not empty. Otherwise it
-uses `.config/mdview/` in your home folder (`HOME`, or `USERPROFILE` when `HOME` is not set). Without a file, mdview
-uses the defaults.
+uses `.config/mdview/` in your home folder (`HOME`, or `USERPROFILE` when `HOME` is not set). If none of these gives
+a folder, or the file is missing, mdview uses the defaults.
 
 Built-in themes only — no JSON loader, no dotfile.
 

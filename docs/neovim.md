@@ -53,7 +53,7 @@ require("mdview").setup({})
 The current `mdview` does not receive what these commands send; see the note at the top.
 
 ```vim
-:MdView [file]         " toggle buffer streaming for the current (or given) buffer
+:MdView [file]         " start or stop buffer streaming for the current (or given) buffer
 :MdViewStop            " stop streaming
 :Mdview refresh_cache  " send the theme again and ask mdview to rebuild its cached theme
 ```
