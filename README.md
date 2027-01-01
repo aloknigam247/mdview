@@ -30,9 +30,9 @@ cargo build --release --locked -p mdview
 The resulting binary is `target/release/mdview` (`.exe` on Windows). Run it by that path, or add the folder to your
 `PATH`.
 
-In the terminal, Draw.io and Plotly blocks show their source unless an `mdview-sidecar` program is on your `PATH`.
-The sidecar built from this repository does not currently give working diagrams there, so leave it off your `PATH`;
-see [surface limits](docs/markdown_syntax.md#surface-limits).
+In the terminal, Draw.io and Plotly blocks show their source when no `mdview-sidecar` program on your `PATH` runs
+successfully. The sidecar built from this repository does not currently give working diagrams there, so leave it off
+your `PATH`; see [surface limits](docs/markdown_syntax.md#surface-limits).
 
 ### Open a file
 
