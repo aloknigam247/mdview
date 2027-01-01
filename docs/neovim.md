@@ -26,11 +26,7 @@ Commands are registered when you call `require("mdview").setup({})`. With
   "aloknigam247/mdview",
   build = "cargo install --locked --path apps/mdview",
   ft = { "markdown" },
-  opts = {
-    debounce_ms = 100,
-    cmd = "mdview",
-    theme_from_colorscheme = true,
-  },
+  opts = {},
 }
 ```
 
