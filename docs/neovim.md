@@ -4,7 +4,8 @@ To read a buffer, save it and open the file with `mdview <file>`. The plugin str
 a preview. See [surface limits](markdown_syntax.md#surface-limits).
 
 The current `mdview --nvim-socket` exits right after it opens the socket, so the plugin cannot keep a connection.
-Buffer updates and `:Mdview refresh_cache` have no visible effect.
+Buffer updates and `:Mdview refresh_cache` have no visible effect. The setup below is a reference for work on the
+plugin and its transport.
 
 ## Install
 

@@ -30,21 +30,6 @@ cargo build --workspace --release
 The resulting binary is `target/release/mdview` (`.exe` on Windows). Run it by that path, or add the folder to your
 `PATH`.
 
-### Optional: terminal diagrams
-
-In the terminal, Draw.io and Plotly blocks use a separate `mdview-sidecar` program. Build it with
-[Bun](https://bun.sh) from the clone:
-
-```sh
-cd sidecar
-bun install
-bun build --compile ./src/index.ts --outfile ../target/release/mdview-sidecar
-cd ..
-```
-
-mdview looks for `mdview-sidecar` on your `PATH`, so add `target/release` to it. Terminal Mermaid stays source text;
-see [surface limits](docs/markdown_syntax.md#surface-limits).
-
 ### Open a file
 
 ```sh
