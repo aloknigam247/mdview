@@ -42,11 +42,12 @@ mdview --terminal README.md
 mdview --terminal --no-pager README.md | less -R
 
 # Watch a file for changes in the terminal
-mdview --terminal --watch README.md
+mdview --terminal --no-pager --watch README.md
 ```
 
-`--watch` works only with `--terminal`. In the desktop window, right-click and choose **Reload** to show changes to
-the file.
+`--watch` works only with `--terminal`. With the pager, mdview starts watching after you close it and opens it again
+when the file changes; with `--no-pager`, mdview prints the file again after each change. In the desktop window,
+right-click and choose **Reload** to show changes to the file.
 ## Gallery
 
 All of the following are rendered from a single file —

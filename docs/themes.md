@@ -13,8 +13,9 @@ light = "catppuccin-latte"
 dark = "catppuccin-mocha"
 ```
 
-mdview reads `config.toml` from `$XDG_CONFIG_HOME/mdview/`, or from `~/.config/mdview/` when `XDG_CONFIG_HOME` is
-not set.
+mdview reads `config.toml` from `mdview/` in `XDG_CONFIG_HOME` when that variable is set and not empty. Otherwise it
+uses `.config/mdview/` in your home folder (`HOME`, or `USERPROFILE` when `HOME` is not set). Without a file, mdview
+uses the defaults.
 
 Built-in themes only — no JSON loader, no dotfile.
 

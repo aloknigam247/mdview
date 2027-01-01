@@ -3,6 +3,9 @@
 To read a buffer, save it and open the file with `mdview <file>`. The plugin streams text; it does not open
 a preview. See [surface limits](markdown_syntax.md#surface-limits).
 
+The current `mdview --nvim-socket` exits right after it opens the socket, so the plugin cannot keep a connection.
+Buffer updates and `:Mdview refresh_cache` have no visible effect.
+
 ## Install
 
 This repository is itself a Neovim plugin: `lua/mdview/` ships alongside the
