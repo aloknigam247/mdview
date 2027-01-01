@@ -50,6 +50,8 @@ require("mdview").setup({})
 
 ## Commands
 
+The current `mdview` does not receive what these commands send; see the note at the top.
+
 ```vim
 :MdView [file]         " toggle buffer streaming for the current (or given) buffer
 :MdViewStop            " stop streaming
@@ -62,5 +64,5 @@ require("mdview").setup({})
 |---|---|---|
 | `debounce_ms` | `100` | Delay between buffer edits and the next update sent to mdview. |
 | `cmd` | `"mdview"` | Path or name of the mdview binary. |
-| `socket_path` | `nil` | Custom socket/pipe path. Auto-generated if unset. |
+| `socket_path` | `nil` | Custom socket/pipe path. Auto-generated if unset. On Unix, mdview deletes any existing file at this path, so leave it unset or use a new path. |
 | `theme_from_colorscheme` | `true` | Send your nvim colorscheme to mdview. |
