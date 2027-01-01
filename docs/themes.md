@@ -13,6 +13,10 @@ light = "catppuccin-latte"
 dark = "catppuccin-mocha"
 ```
 
+The built-in presets are `catppuccin-latte` and `catppuccin-mocha`. mdview does not report an unknown name: the
+desktop window uses `catppuccin-latte` for `light` and `catppuccin-mocha` for `dark`, and the terminal uses
+`catppuccin-mocha`.
+
 mdview reads `config.toml` from `mdview/` in `XDG_CONFIG_HOME` when that variable is set and not empty. Otherwise it
 uses `.config/mdview/` in your home folder (`HOME`, or `USERPROFILE` when `HOME` is not set). If none of these gives
 a folder, or the file is missing, mdview uses the defaults.
