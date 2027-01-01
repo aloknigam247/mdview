@@ -11,23 +11,39 @@ See [Markdown syntax](docs/markdown_syntax.md) for supported features and
 
 ### Install with cargo
 
-From a clone of this repository:
-
-```sh
-cargo install --locked --path apps/mdview
-```
-
-### Build from source
-
 ```sh
 git clone https://github.com/aloknigam247/mdview
 cd mdview
-cargo build --workspace --release
-# Optional: terminal sidecar for mermaid / drawio / plotly in the terminal surface
-cd sidecar && bun build --compile ./src/index.ts --outfile ../target/release/mdview-sidecar
+cargo install --locked --path apps/mdview
 ```
 
-The resulting binary is `target/release/mdview` (`.exe` on Windows).
+This puts `mdview` in Cargo's bin folder, which is usually on your `PATH`.
+
+### Build from source
+
+From the same clone, to build without installing:
+
+```sh
+cargo build --workspace --release
+```
+
+The resulting binary is `target/release/mdview` (`.exe` on Windows). Run it by that path, or add the folder to your
+`PATH`.
+
+### Optional: terminal diagrams
+
+In the terminal, Draw.io and Plotly blocks use a separate `mdview-sidecar` program. Build it with
+[Bun](https://bun.sh) from the clone:
+
+```sh
+cd sidecar
+bun install
+bun build --compile ./src/index.ts --outfile ../target/release/mdview-sidecar
+cd ..
+```
+
+mdview looks for `mdview-sidecar` on your `PATH`, so add `target/release` to it. Terminal Mermaid stays source text;
+see [surface limits](docs/markdown_syntax.md#surface-limits).
 
 ### Open a file
 
@@ -48,6 +64,7 @@ mdview --terminal --no-pager --watch README.md
 `--watch` works only with `--terminal`. With the pager, mdview starts watching after you close it and opens it again
 when the file changes; with `--no-pager`, mdview prints the file again after each change. If the file cannot be read,
 mdview stops watching. In the desktop window, right-click and choose **Reload** to show changes to the file.
+
 ## Gallery
 
 All of the following are rendered from a single file —
