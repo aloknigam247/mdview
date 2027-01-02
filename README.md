@@ -1,18 +1,47 @@
 # mdview
 
-> Read Markdown, code and diagrams in a desktop window, or stay in your terminal to page through a file.
+> Read Markdown with its code, math and diagrams in a clean desktop window, or page through it without leaving your
+> terminal.
 
 ![mdview screenshot](docs/screenshots/hero.png)
 
-See [Markdown syntax](docs/markdown_syntax.md) for supported features and
-[surface limits](docs/markdown_syntax.md#surface-limits) for diagrams and editor integration.
+## Features
+
+- **See the whole document rendered:** tables, highlighted code, math, Mermaid, Draw.io and Plotly in the desktop
+  window, as in the gallery below.
+- **Stay in your terminal:** page and search through a file, or print it in color for other tools.
+- **Find your way in long files:** a table of contents and a minimap at the right edge.
+- **Read comfortably in light or dark:** Catppuccin themes that follow the Windows app theme and switch from the
+  right-click menu.
+- **See your edits:** reload the window, or let the terminal follow the file as you save.
+- **Fit wide content:** wide code and tables widen the page instead of being squeezed.
+- **Make it yours:** zoom with `Ctrl` and the mouse wheel, bionic reading from the right-click menu, and your own
+  shortcuts.
+
+### Gallery
+
+Each image below comes from [`fixtures/showcase.md`](fixtures/showcase.md), which you can open after the steps in
+[Start](#start).
+Math, Mermaid, Draw.io and Plotly load from the internet, so they need a connection. The terminal does not draw
+diagrams; see [surface limits](docs/markdown_syntax.md#surface-limits) for what it shows instead.
+
+| | |
+|---|---|
+| **Inline styles:** bold, italic, strikethrough, inline code, links, `<sub>` / `<sup>` | ![inline styles](docs/screenshots/inline-styles.png) |
+| **Lists:** bullets, numbers, nesting and task checkboxes | ![lists](docs/screenshots/lists.png) |
+| **Tables:** left, center and right alignment with rounded corners | ![tables](docs/screenshots/tables.png) |
+| **Quotes:** an accent bar in a rounded box | ![blockquote](docs/screenshots/blockquote.png) |
+| **Code:** syntax highlighting for many languages | ![code highlight](docs/screenshots/code-highlight.png) |
+| **Math:** inline `$…$`, display `$$…$$` and `math` blocks | ![math](docs/screenshots/math.png) |
+| **Mermaid:** flowcharts, sequence, class and state diagrams | ![mermaid](docs/screenshots/mermaid.png) |
+| **Draw.io:** diagrams from `drawio` blocks | ![drawio](docs/screenshots/drawio.png) |
+| **Plotly:** interactive charts from JSON | ![plotly](docs/screenshots/plotly.png) |
+| **Wide content:** no fixed page width | ![wide content](docs/screenshots/wide-content.png) |
 
 ## Start
 
-### Install with cargo
-
-On Linux, the commands below also need GTK and WebKitGTK development packages, even if you only use the terminal;
-see [wry's platform notes](https://github.com/tauri-apps/wry#linux-dependencies).
+Install [Rust](https://rustup.rs/), then build and install mdview. On Windows and Linux, first add the build tools
+listed in [Install](docs/install.md#requirements).
 
 ```sh
 git clone https://github.com/aloknigam247/mdview
@@ -20,75 +49,70 @@ cd mdview
 cargo install --locked --path apps/mdview
 ```
 
-This puts `mdview` in Cargo's bin folder, which is usually on your `PATH`.
-
-### Build from source
-
-From the same clone, to build without installing:
+From the clone, open the showcase to see what mdview can do:
 
 ```sh
-cargo build --release --locked -p mdview
+mdview fixtures/showcase.md
 ```
 
-The resulting binary is `target/release/mdview` (`.exe` on Windows). Run it by that path, or add the folder to your
-`PATH`.
+## Usage
 
 ### Open a file
 
+Pass the file name; mdview opens it in its own window and gives your terminal back.
+
 ```sh
-# Desktop (default)
-mdview README.md
-
-# Terminal pager
-mdview --terminal README.md
-
-# Pipe-friendly (no pager)
-mdview --terminal --no-pager README.md | less -R
-
-# Watch a file for changes in the terminal
-mdview --terminal --no-pager --watch README.md
+mdview notes.md
 ```
+
+### Read in the terminal
+
+Add `--terminal` to page through the file. Use the arrow keys or `Space` to move, `/` to search, `n` for the next
+match and `q` to quit.
+
+```sh
+mdview --terminal notes.md
+```
+
+### Send the output to another tool
+
+Add `--no-pager` to print the rendered file and exit.
+
+```sh
+mdview --terminal --no-pager notes.md | less -R
+```
+
+### See changes after you save
 
 `--watch` works only with `--terminal`. In the desktop window, right-click and choose **Reload** to show changes.
 
-## Gallery
+```sh
+mdview --terminal --no-pager --watch notes.md
+```
 
-All of the following are rendered from a single file —
-[`fixtures/showcase.md`](./fixtures/showcase.md) — which you can open with
-`mdview fixtures/showcase.md` to see them live.
+### Switch between light and dark
 
-### GFM core
+Right-click the window and choose **Switch to Light theme** or **Switch to Dark theme**. To choose the theme mdview
+starts with, see [Themes](docs/themes.md).
 
-| | |
-|---|---|
-| **Inline styles** — bold, italic, strikethrough, inline code, links, autolinks, `<sub>` / `<sup>` | ![inline styles](docs/screenshots/inline-styles.png) |
-| **Lists** — bullet, ordered, deeply nested, task-list checkboxes | ![lists](docs/screenshots/lists.png) |
-| **Tables** — GFM with left / center / right alignment and rounded corners | ![tables](docs/screenshots/tables.png) |
-| **Blockquote** — accent bar + rounded container | ![blockquote](docs/screenshots/blockquote.png) |
+### Jump to a heading
 
-### Extensions
+Right-click and choose **Show TOC**, then click a heading. The table of contents appears when the file has at least
+two headings of levels 1 to 3, by default.
 
-| | |
-|---|---|
-| **Syntax highlight** — via `syntect`, server-rendered into inline-styled spans | ![code highlight](docs/screenshots/code-highlight.png) |
-| **Math** — `$…$` inline, `$$…$$` display, ` ```math ` fenced blocks — rendered by KaTeX | ![math](docs/screenshots/math.png) |
-| **Mermaid** — flowcharts, sequence, class, state diagrams | ![mermaid](docs/screenshots/mermaid.png) |
-| **Draw.io** — embedded `<mxfile>` XML in a fenced block | ![drawio](docs/screenshots/drawio.png) |
-| **Plotly** — JSON chart specs in a fenced block, interactive | ![plotly](docs/screenshots/plotly.png) |
+### Find the keys
 
-### Layout
-
-No fixed page width — mdview grows horizontally for long lines / wide content:
-
-![wide content](docs/screenshots/wide-content.png)
-
+In the pager, press `?` to list its keys. In the window, press `?` to list the shortcut actions; they have no keys
+until you set them in the settings file, as shown in [Keys](docs/keys.md).
 
 ## More
 
-- [Markdown syntax](docs/markdown_syntax.md): supported features and surface limits
-- [Themes](docs/themes.md): presets, light and dark switching, and terminal colors
-- [Neovim plugin](docs/neovim.md): setup, commands, and options
-- [Contributing](CONTRIBUTING.md) and [AGENTS.md](AGENTS.md): how to change mdview
+- [Install](docs/install.md): requirements and building without installing
+- [Keys](docs/keys.md): window shortcuts and pager keys, and how to change them
+- [Markdown syntax](docs/markdown_syntax.md): everything you can write, and what each view shows
+- [Themes](docs/themes.md): presets, the settings file, and terminal colors
+- [Neovim plugin](docs/neovim.md): work in progress; it does not show a preview
+- [Contributing](CONTRIBUTING.md): how to change mdview
 
 ## License
 
