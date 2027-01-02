@@ -28,6 +28,7 @@ To add an extension:
    declaring `client_assets` alone does not load a library into that page.
 5. Add focused in-crate tests and a fixture under [fixtures/](../fixtures/); use the
    [surface validation policy](../.github/triage.md#validation) for acceptance.
+   For the page, list the fixture in [fixtures.spec.ts](../tests/e2e/tests/fixtures.spec.ts).
 
 For a new output surface, add `mdview-render-<name>` around the AST/render context and wire mode selection and dispatch
 through the [app entrypoints](../apps/mdview/AGENTS.md#entrypoints).

@@ -11,8 +11,8 @@ See [Markdown syntax](docs/markdown_syntax.md) for supported features and
 
 ### Install with cargo
 
-On Linux, the desktop window also needs GTK and WebKitGTK development packages; see
-[wry's platform notes](https://github.com/tauri-apps/wry#linux-dependencies).
+On Linux, the commands below also need GTK and WebKitGTK development packages, even if you only use the terminal;
+see [wry's platform notes](https://github.com/tauri-apps/wry#linux-dependencies).
 
 ```sh
 git clone https://github.com/aloknigam247/mdview
