@@ -122,7 +122,3 @@ Stop and report if the review covered no changed files, covered the wrong diff, 
 unavailable. The implementer fixes accepted findings within scope; ask the user before skipping one or expanding scope.
 Rerun after any change to the diff, including review fixes. Proceed only when a complete review covers the final diff
 and every accepted finding is fixed or explicitly waived by the user.
-
-### Pull requests
-
-Include `Copilot-Session: <session-id>` in the PR description, using the current Copilot session ID.
