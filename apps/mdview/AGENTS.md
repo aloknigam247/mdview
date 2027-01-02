@@ -1,6 +1,16 @@
 # mdview app
 
-## Entrypoints
+## Purpose
+
+Readers launch mdview from the command line. Options must affect the output they see, not just pass argument parsing.
+
+## Decisions
+
+- Use the configured theme at startup. Don't accept a `--theme` option that the renderer ignores.
+
+## Where to look
+
+### Entrypoints
 
 | File | Responsibility |
 |------|----------------|
@@ -17,7 +27,9 @@
 | [tests/](tests/) | Binary-input, config-error, detachment, and terminal-theme integration tests |
 | [webview/src/client.ts](webview/src/client.ts) | Separate bundled WebSocket client |
 
-## Native host and page
+## Rules for changes
+
+### Native host and page
 
 The default `gui` feature in [Cargo.toml](Cargo.toml) uses **wry + tao**, not Tauri.
 `Mode::Tauri` and `run_tauri_child` are identifiers for that path, not evidence of a Tauri runtime.
@@ -29,6 +41,20 @@ TOC, and zoom. Edit its inline CSS/JS rather than assuming `webview/dist/client.
 `Features::detect` and `build_lib_scripts` select CDN libraries; keep their loading paired with the inline diagram
 initializers before changing eager or lazy loading.
 
+The GUI dispatches a client-side `colorscheme` event after a live theme toggle. The Mermaid, Plotly, and Draw.io
+renderers listen through the shared bus, and other embedded client code can use the same API:
+
+```js
+const off = window.__mdv_on("colorscheme", ({ mode, colors }) => {
+  console.log(mode, colors["--mdv-bg"]);
+});
+```
+
+The event detail includes `mode` (`"light"` or `"dark"`) and mdview CSS color tokens such as
+`--mdv-bg`, `--mdv-fg`, `--mdv-accent`, `--mdv-code-bg`, `--mdv-link`, and `--mdv-muted`.
+The app emits this as `window.__mdv_emit("colorscheme", detail)`; use the emitter for app-owned
+events and `window.__mdv_on` for consumers.
+
 The library HTML stylesheet targets `.mdv-doc`; this app emits `article.mdv`. Adapt needed rules here rather than
 importing `mdview-render-html::base_stylesheet()` wholesale.
 See [renderer boundaries](../../crates/AGENTS.md#renderers).
@@ -37,7 +63,7 @@ For GUI reload, replace `Server.html` with newly rendered HTML **before** callin
 `serve_html` clones the snapshot under a read lock; reloading alone cannot update it.
 `ReloadCtx` retains launch configuration, whereas `run_serve` reloads configuration for each document request.
 
-## Builds and launches
+### Builds and launches
 
 [webview/package.json](webview/package.json) defines `bun run build` from `apps\mdview\webview`.
 [webview/build.mjs](webview/build.mjs) bundles `src/client.ts` with esbuild into `dist/client.js`.
@@ -55,7 +81,7 @@ Set `MDV_PROFILE=1` for launch timings on stderr; it bypasses detachment. Clear 
 `MDVIEW_NO_DAEMONIZE` keeps GUI integration runs in-process. Browser harness commands belong to the
 [test guide](../../tests/AGENTS.md).
 
-## Windows boundaries
+### Windows boundaries
 
 - Canonical paths can have a `\\?\` prefix; strip it before URL encoding or display, as in
   `render.rs::resolve_to_mdview_url`.
