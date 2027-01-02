@@ -13,8 +13,8 @@ light = "catppuccin-latte"
 dark = "catppuccin-mocha"
 ```
 
-`auto` follows the Windows app theme. On other systems it always uses the `dark` preset; set `mode = "light"` to use
-the light one.
+`auto` reads the Windows app theme each time mdview renders a file. If it cannot read it, including on other systems,
+it uses the `dark` preset; set `mode = "light"` to use the light one.
 
 The built-in presets are `catppuccin-latte` and `catppuccin-mocha`.
 
