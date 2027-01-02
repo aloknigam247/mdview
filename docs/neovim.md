@@ -52,7 +52,8 @@ The current `mdview` does not receive what these commands send; see the note at 
 ```vim
 :MdView [file]         " start or stop buffer streaming for the current (or given) buffer
 :MdViewStop            " stop streaming
-:Mdview refresh_cache  " send the theme again and ask mdview to rebuild its cached theme
+:Mdview refresh_cache  " send the theme again and ask mdview to rebuild its cached theme; mdview cannot read the
+                       " theme frame yet, because the plugin sends its version as a table and mdview expects text
 ```
 
 ## Options

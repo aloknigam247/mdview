@@ -165,7 +165,7 @@ source
   source, placeholders, or warnings.
 - Terminal Mermaid is source text. Draw.io/Plotly depend on a sidecar, whose output is not guaranteed diagram graphics;
   a missing command falls back to source. The sidecar built from this repository does not currently give working
-  diagrams, so leave `mdview-sidecar` off your `PATH`.
+  diagrams, and the terminal can print its raw JSON instead, so leave `mdview-sidecar` off your `PATH`.
 - Tables/code frames are rounded. Terminal task glyphs depend on the font; footnotes are textual.
 - Heading anchors depend on the page's configured table of contents. The Neovim bridge has no connected renderer.
 - Description lists, emoji shortcodes, greentext, heading attributes, spoilers, superscript/underline shorthand,

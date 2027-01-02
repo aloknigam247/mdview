@@ -13,6 +13,9 @@ light = "catppuccin-latte"
 dark = "catppuccin-mocha"
 ```
 
+`auto` follows the Windows app theme. On other systems it always uses the `dark` preset; set `mode = "light"` to use
+the light one.
+
 The built-in presets are `catppuccin-latte` and `catppuccin-mocha`.
 
 mdview reads `config.toml` from `mdview/` in `XDG_CONFIG_HOME` when that variable is set and not empty. Otherwise it
