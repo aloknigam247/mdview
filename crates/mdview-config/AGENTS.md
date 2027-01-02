@@ -23,7 +23,9 @@ viewer opens. One shortcut must not trigger two configured actions.
 
 ## Decisions
 
-- Use one ordered GUI dispatcher. An independent shortcut can toggle the same action twice and make it look broken.
+- Use one ordered GUI dispatcher for configured actions. An independent shortcut can toggle the same action twice and
+  make it look broken. The TOC's own Escape handler in [app rendering](../../apps/mdview/src/render.rs) is one:
+  with `toggle-toc` bound to Escape, the key opens the TOC and closes it again at once.
 - Don't copy the terminal's Shift leniency for single letters into the browser: terminals report Shift inconsistently.
   Chords such as `Ctrl+B` stay exact in both.
 
